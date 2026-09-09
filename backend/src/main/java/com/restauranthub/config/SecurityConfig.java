@@ -129,7 +129,11 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.PUT, "/api/v1/categories/**", "/api/v1/foods/**").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.PATCH, "/api/v1/categories/**", "/api/v1/foods/**").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.DELETE, "/api/v1/categories/**", "/api/v1/foods/**").hasRole("ADMIN")
-                        // Any other request requires authentication
+                        // All unmapped or custom API endpoints require authentication
+                        .requestMatchers("/api/**").authenticated()
+                        // Public Angular SPA Static Assets & Client-Side Routes
+                        .requestMatchers(HttpMethod.GET, "/**").permitAll()
+                        // Any other mutating or unknown request requires authentication
                         .anyRequest().authenticated()
                 )
                 .formLogin(form -> form.disable())

@@ -29,6 +29,7 @@
 Comprehensive engineering guides are available in the [`docs/`](docs/) directory:
 
 - 📑 [**API Specification (`docs/API.md`)**](docs/API.md) — Human-readable endpoint reference, session & CSRF workflow, error response format, and status code matrix.
+- ☁️ [**Free Staging Deployment Guide (`docs/FREE_STAGING_DEPLOYMENT.md`)**](docs/FREE_STAGING_DEPLOYMENT.md) — Step-by-step setup for Render Web Service (Docker), TiDB Cloud Starter, and Cloudinary.
 - 📦 [**Release & Packaging Guide (`docs/RELEASE.md`)**](docs/RELEASE.md) — Step-by-step instructions for creating and auditing standalone JAR and frontend distribution bundles.
 - ✅ [**Release Checklist (`docs/RELEASE_CHECKLIST.md`)**](docs/RELEASE_CHECKLIST.md) — Pre-release verification gates covering test status, secrets, migrations, and dry runs.
 - ⚙️ [**Production Configuration (`docs/PRODUCTION_CONFIGURATION.md`)**](docs/PRODUCTION_CONFIGURATION.md) — Detailed reference on development vs. production profiles, environment variables, and security hardening.

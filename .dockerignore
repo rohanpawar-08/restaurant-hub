@@ -1,0 +1,50 @@
+# Version control
+.git
+.gitignore
+.gitattributes
+
+# Node and frontend build artifacts
+node_modules
+dist
+.angular
+
+# Backend build and runtime artifacts
+backend/target
+target
+backend/uploads
+uploads
+
+# Local configuration files and secrets
+backend/application-local.properties
+backend/src/main/resources/application-local.properties
+application-local.properties
+application-*.local.properties
+*-local.properties
+.env
+.env.*
+!.env.example
+
+# IDEs and development environments
+.idea
+.vscode
+*.iml
+*.iws
+*.ipr
+.settings
+.classpath
+.project
+
+# Logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Test coverage and reports
+coverage
+__screenshots__
+
+# Documentation and project planning artifacts
+docs
+AI_RULES.md
+.gemini

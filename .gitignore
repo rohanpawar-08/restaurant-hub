@@ -53,4 +53,8 @@ application-*.local.properties
 uploads/
 backend/uploads/
 
+# Embedded Frontend Static Resources (generated during build)
+backend/src/main/resources/static/
+
+
 
