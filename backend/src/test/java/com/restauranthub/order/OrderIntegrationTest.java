@@ -14,14 +14,15 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
-import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.context.WebApplicationContext;
 
 import static org.hamcrest.Matchers.hasSize;
+import static org.hamcrest.Matchers.matchesPattern;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
@@ -56,6 +57,7 @@ class OrderIntegrationTest {
     private Food activeFood1;
     private Food activeFood2;
     private Food unavailableFood;
+    private Food inactiveCategoryFood;
 
     @BeforeEach
     void setUp() {
@@ -64,7 +66,6 @@ class OrderIntegrationTest {
                 .apply(springSecurity())
                 .build();
 
-        // Create Customer 1
         customer1 = userRepository.findByEmailIgnoreCase("customer1@example.com")
                 .orElseGet(() -> userRepository.save(new User(
                         "Customer One",
@@ -74,7 +75,6 @@ class OrderIntegrationTest {
                         UserRole.CUSTOMER
                 )));
 
-        // Create Customer 2
         customer2 = userRepository.findByEmailIgnoreCase("customer2@example.com")
                 .orElseGet(() -> userRepository.save(new User(
                         "Customer Two",
@@ -86,6 +86,13 @@ class OrderIntegrationTest {
 
         Category cat = categoryRepository.findBySlug("test-category")
                 .orElseGet(() -> categoryRepository.save(new Category("Test Category", "test-category")));
+
+        Category inactiveCat = categoryRepository.findBySlug("inactive-cat")
+                .orElseGet(() -> {
+                    Category c = new Category("Inactive Cat", "inactive-cat");
+                    c.setActive(false);
+                    return categoryRepository.save(c);
+                });
 
         activeFood1 = foodRepository.save(new Food(
                 "Butter Chicken",
@@ -122,6 +129,18 @@ class OrderIntegrationTest {
                 false,
                 cat
         ));
+
+        inactiveCategoryFood = foodRepository.save(new Food(
+                "Inactive Soup",
+                "Soup from inactive category",
+                new BigDecimal("150.00"),
+                new BigDecimal("4.0"),
+                "soup.jpg",
+                true,
+                false,
+                true,
+                inactiveCat
+        ));
     }
 
     @Test
@@ -139,17 +158,18 @@ class OrderIntegrationTest {
     void shouldRejectOrderPostWithoutCsrf() throws Exception {
         String json = String.format("""
                 {
-                    "customerName": "Customer One",
-                    "customerEmail": "customer1@example.com",
-                    "customerPhone": "9900000001",
-                    "addressLine1": "123 Marine Drive",
-                    "city": "Mumbai",
-                    "state": "Maharashtra",
-                    "postalCode": "400020",
-                    "paymentMethod": "COD",
                     "items": [
                         {"foodId": %d, "quantity": 1}
-                    ]
+                    ],
+                    "delivery": {
+                        "recipientName": "Customer One",
+                        "phone": "9900000001",
+                        "addressLine1": "123 Marine Drive",
+                        "city": "Mumbai",
+                        "state": "Maharashtra",
+                        "pincode": "400020"
+                    },
+                    "paymentMethod": "COD"
                 }
                 """, activeFood1.getId());
 
@@ -161,25 +181,29 @@ class OrderIntegrationTest {
     }
 
     @Test
-    @DisplayName("Authenticated customer creates order with server-calculated price and snapshots -> 201 Created")
+    @DisplayName("Authenticated customer creates order with delivery snapshot -> 201 Created with orderNumber and snapshot")
     void shouldCreateOrderSuccessfullyAndPersistSnapshots() throws Exception {
         // activeFood1 = 350.00 * 1 = 350.00
         // activeFood2 = 60.00 * 2 = 120.00
         // subtotal = 470.00 (< 500.00 -> delivery fee = 40.00, grand total = 510.00)
         String json = String.format("""
                 {
-                    "customerName": "Customer One",
-                    "customerEmail": "customer1@example.com",
-                    "customerPhone": "9900000001",
-                    "addressLine1": "123 Marine Drive",
-                    "city": "Mumbai",
-                    "state": "Maharashtra",
-                    "postalCode": "400020",
-                    "paymentMethod": "COD",
                     "items": [
                         {"foodId": %d, "quantity": 1},
                         {"foodId": %d, "quantity": 2}
-                    ]
+                    ],
+                    "delivery": {
+                        "recipientName": "Rohan Pawar",
+                        "phone": "9876543210",
+                        "addressLine1": "House 10, Main Road",
+                        "addressLine2": "Near Bus Stand",
+                        "landmark": "Opposite Bank",
+                        "city": "Kolhapur",
+                        "state": "Maharashtra",
+                        "pincode": "416001",
+                        "deliveryInstructions": "Call before arriving"
+                    },
+                    "paymentMethod": "COD"
                 }
                 """, activeFood1.getId(), activeFood2.getId());
 
@@ -190,11 +214,21 @@ class OrderIntegrationTest {
                         .content(json))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.id").isNumber())
+                .andExpect(jsonPath("$.orderNumber", matchesPattern("^RH-\\d{8}-[A-Z0-9]{10}$")))
                 .andExpect(jsonPath("$.status").value("CONFIRMED"))
                 .andExpect(jsonPath("$.paymentMethod").value("COD"))
                 .andExpect(jsonPath("$.subtotal").value(470.00))
                 .andExpect(jsonPath("$.deliveryFee").value(40.00))
                 .andExpect(jsonPath("$.total").value(510.00))
+                .andExpect(jsonPath("$.delivery.recipientName").value("Rohan Pawar"))
+                .andExpect(jsonPath("$.delivery.phone").value("9876543210"))
+                .andExpect(jsonPath("$.delivery.addressLine1").value("House 10, Main Road"))
+                .andExpect(jsonPath("$.delivery.addressLine2").value("Near Bus Stand"))
+                .andExpect(jsonPath("$.delivery.landmark").value("Opposite Bank"))
+                .andExpect(jsonPath("$.delivery.city").value("Kolhapur"))
+                .andExpect(jsonPath("$.delivery.state").value("Maharashtra"))
+                .andExpect(jsonPath("$.delivery.pincode").value("416001"))
+                .andExpect(jsonPath("$.delivery.deliveryInstructions").value("Call before arriving"))
                 .andExpect(jsonPath("$.items", hasSize(2)))
                 .andExpect(jsonPath("$.items[0].foodName").value("Butter Chicken"))
                 .andExpect(jsonPath("$.items[0].unitPrice").value(350.00))
@@ -209,17 +243,18 @@ class OrderIntegrationTest {
     void shouldRejectUnavailableFoodOrder() throws Exception {
         String json = String.format("""
                 {
-                    "customerName": "Customer One",
-                    "customerEmail": "customer1@example.com",
-                    "customerPhone": "9900000001",
-                    "addressLine1": "123 Marine Drive",
-                    "city": "Mumbai",
-                    "state": "Maharashtra",
-                    "postalCode": "400020",
-                    "paymentMethod": "COD",
                     "items": [
                         {"foodId": %d, "quantity": 1}
-                    ]
+                    ],
+                    "delivery": {
+                        "recipientName": "Customer One",
+                        "phone": "9900000001",
+                        "addressLine1": "123 Marine Drive",
+                        "city": "Mumbai",
+                        "state": "Maharashtra",
+                        "pincode": "400020"
+                    },
+                    "paymentMethod": "COD"
                 }
                 """, unavailableFood.getId());
 
@@ -233,22 +268,195 @@ class OrderIntegrationTest {
     }
 
     @Test
+    @DisplayName("Ordering food from inactive category should return 400 Bad Request")
+    void shouldRejectInactiveCategoryFoodOrder() throws Exception {
+        String json = String.format("""
+                {
+                    "items": [
+                        {"foodId": %d, "quantity": 1}
+                    ],
+                    "delivery": {
+                        "recipientName": "Customer One",
+                        "phone": "9900000001",
+                        "addressLine1": "123 Marine Drive",
+                        "city": "Mumbai",
+                        "state": "Maharashtra",
+                        "pincode": "400020"
+                    },
+                    "paymentMethod": "COD"
+                }
+                """, inactiveCategoryFood.getId());
+
+        mockMvc.perform(post("/api/v1/orders")
+                        .with(user("customer1@example.com").roles("CUSTOMER"))
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(json))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status").value(400));
+    }
+
+    @Test
+    @DisplayName("Invalid Indian phone number rejected with 400 Bad Request")
+    void shouldRejectInvalidIndianPhone() throws Exception {
+        long initialCount = orderRepository.count();
+
+        // Phone starting with 5 (invalid)
+        String json = String.format("""
+                {
+                    "items": [{"foodId": %d, "quantity": 1}],
+                    "delivery": {
+                        "recipientName": "Customer One",
+                        "phone": "5900000001",
+                        "addressLine1": "123 Marine Drive",
+                        "city": "Mumbai",
+                        "state": "Maharashtra",
+                        "pincode": "400020"
+                    },
+                    "paymentMethod": "COD"
+                }
+                """, activeFood1.getId());
+
+        mockMvc.perform(post("/api/v1/orders")
+                        .with(user("customer1@example.com").roles("CUSTOMER"))
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(json))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.validationErrors").exists());
+
+        assertEquals(initialCount, orderRepository.count(), "Failed validation must create no order rows");
+    }
+
+    @Test
+    @DisplayName("Invalid 6-digit PIN code rejected with 400 Bad Request")
+    void shouldRejectInvalidPinCode() throws Exception {
+        long initialCount = orderRepository.count();
+
+        String json = String.format("""
+                {
+                    "items": [{"foodId": %d, "quantity": 1}],
+                    "delivery": {
+                        "recipientName": "Customer One",
+                        "phone": "9900000001",
+                        "addressLine1": "123 Marine Drive",
+                        "city": "Mumbai",
+                        "state": "Maharashtra",
+                        "pincode": "4000"
+                    },
+                    "paymentMethod": "COD"
+                }
+                """, activeFood1.getId());
+
+        mockMvc.perform(post("/api/v1/orders")
+                        .with(user("customer1@example.com").roles("CUSTOMER"))
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(json))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.validationErrors").exists());
+
+        assertEquals(initialCount, orderRepository.count());
+    }
+
+    @Test
+    @DisplayName("Missing address line 1 rejected with 400 Bad Request")
+    void shouldRejectMissingAddressLine1() throws Exception {
+        String json = String.format("""
+                {
+                    "items": [{"foodId": %d, "quantity": 1}],
+                    "delivery": {
+                        "recipientName": "Customer One",
+                        "phone": "9900000001",
+                        "addressLine1": "",
+                        "city": "Mumbai",
+                        "state": "Maharashtra",
+                        "pincode": "400020"
+                    },
+                    "paymentMethod": "COD"
+                }
+                """, activeFood1.getId());
+
+        mockMvc.perform(post("/api/v1/orders")
+                        .with(user("customer1@example.com").roles("CUSTOMER"))
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(json))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    @DisplayName("Missing city or state rejected with 400 Bad Request")
+    void shouldRejectMissingCityOrState() throws Exception {
+        String json = String.format("""
+                {
+                    "items": [{"foodId": %d, "quantity": 1}],
+                    "delivery": {
+                        "recipientName": "Customer One",
+                        "phone": "9900000001",
+                        "addressLine1": "123 Marine Drive",
+                        "city": "",
+                        "state": "",
+                        "pincode": "400020"
+                    },
+                    "paymentMethod": "COD"
+                }
+                """, activeFood1.getId());
+
+        mockMvc.perform(post("/api/v1/orders")
+                        .with(user("customer1@example.com").roles("CUSTOMER"))
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(json))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    @DisplayName("Oversized delivery instructions rejected with 400 Bad Request")
+    void shouldRejectOversizedDeliveryInstructions() throws Exception {
+        String longInstructions = "A".repeat(501);
+        String json = String.format("""
+                {
+                    "items": [{"foodId": %d, "quantity": 1}],
+                    "delivery": {
+                        "recipientName": "Customer One",
+                        "phone": "9900000001",
+                        "addressLine1": "123 Marine Drive",
+                        "city": "Mumbai",
+                        "state": "Maharashtra",
+                        "pincode": "400020",
+                        "deliveryInstructions": "%s"
+                    },
+                    "paymentMethod": "COD"
+                }
+                """, activeFood1.getId(), longInstructions);
+
+        mockMvc.perform(post("/api/v1/orders")
+                        .with(user("customer1@example.com").roles("CUSTOMER"))
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(json))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
     @DisplayName("Customer can only access their own orders; cannot fetch another customer's order (404)")
     void shouldEnforceCustomerIsolation() throws Exception {
         // 1. Create order for Customer 1
         String json1 = String.format("""
                 {
-                    "customerName": "Customer One",
-                    "customerEmail": "customer1@example.com",
-                    "customerPhone": "9900000001",
-                    "addressLine1": "123 Marine Drive",
-                    "city": "Mumbai",
-                    "state": "Maharashtra",
-                    "postalCode": "400020",
-                    "paymentMethod": "COD",
                     "items": [
                         {"foodId": %d, "quantity": 2}
-                    ]
+                    ],
+                    "delivery": {
+                        "recipientName": "Customer One",
+                        "phone": "9900000001",
+                        "addressLine1": "123 Marine Drive",
+                        "city": "Mumbai",
+                        "state": "Maharashtra",
+                        "pincode": "400020"
+                    },
+                    "paymentMethod": "COD"
                 }
                 """, activeFood1.getId());
 
@@ -262,14 +470,14 @@ class OrderIntegrationTest {
                 .getResponse()
                 .getContentAsString();
 
-        // Extract order ID
         Long orderId1 = com.jayway.jsonpath.JsonPath.parse(responseJson).read("$.id", Long.class);
 
         // 2. Customer 1 can retrieve their own order
         mockMvc.perform(get("/api/v1/orders/" + orderId1)
                         .with(user("customer1@example.com").roles("CUSTOMER")))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.id").value(orderId1));
+                .andExpect(jsonPath("$.id").value(orderId1))
+                .andExpect(jsonPath("$.orderNumber").isNotEmpty());
 
         // 3. Customer 2 CANNOT retrieve Customer 1's order -> 404 Not Found
         mockMvc.perform(get("/api/v1/orders/" + orderId1)
@@ -285,23 +493,24 @@ class OrderIntegrationTest {
     }
 
     @Test
-    @DisplayName("Submitting order with paymentMethod = UPI should return 400 Bad Request and create no Order or OrderItem rows")
+    @DisplayName("Submitting order with paymentMethod = UPI should return 400 Bad Request and create no Order rows")
     void shouldRejectUpiOrderAndEnsureNoRowsPersisted() throws Exception {
         long initialOrderCount = orderRepository.count();
 
         String json = String.format("""
                 {
-                    "customerName": "Customer One",
-                    "customerEmail": "customer1@example.com",
-                    "customerPhone": "9900000001",
-                    "addressLine1": "123 Marine Drive",
-                    "city": "Mumbai",
-                    "state": "Maharashtra",
-                    "postalCode": "400020",
-                    "paymentMethod": "UPI",
                     "items": [
                         {"foodId": %d, "quantity": 1}
-                    ]
+                    ],
+                    "delivery": {
+                        "recipientName": "Customer One",
+                        "phone": "9900000001",
+                        "addressLine1": "123 Marine Drive",
+                        "city": "Mumbai",
+                        "state": "Maharashtra",
+                        "pincode": "400020"
+                    },
+                    "paymentMethod": "UPI"
                 }
                 """, activeFood1.getId());
 
@@ -318,23 +527,24 @@ class OrderIntegrationTest {
     }
 
     @Test
-    @DisplayName("Submitting order with paymentMethod = CARD should return 400 Bad Request and create no Order or OrderItem rows")
+    @DisplayName("Submitting order with paymentMethod = CARD should return 400 Bad Request and create no Order rows")
     void shouldRejectCardOrderAndEnsureNoRowsPersisted() throws Exception {
         long initialOrderCount = orderRepository.count();
 
         String json = String.format("""
                 {
-                    "customerName": "Customer One",
-                    "customerEmail": "customer1@example.com",
-                    "customerPhone": "9900000001",
-                    "addressLine1": "123 Marine Drive",
-                    "city": "Mumbai",
-                    "state": "Maharashtra",
-                    "postalCode": "400020",
-                    "paymentMethod": "CARD",
                     "items": [
                         {"foodId": %d, "quantity": 1}
-                    ]
+                    ],
+                    "delivery": {
+                        "recipientName": "Customer One",
+                        "phone": "9900000001",
+                        "addressLine1": "123 Marine Drive",
+                        "city": "Mumbai",
+                        "state": "Maharashtra",
+                        "pincode": "400020"
+                    },
+                    "paymentMethod": "CARD"
                 }
                 """, activeFood1.getId());
 
@@ -348,5 +558,32 @@ class OrderIntegrationTest {
                 .andExpect(jsonPath("$.message").value("Online payment is not available yet. Please choose Cash on Delivery."));
 
         assertEquals(initialOrderCount, orderRepository.count(), "Order count must remain unchanged when payment method is rejected");
+    }
+
+    @Test
+    @DisplayName("Legacy order with null delivery snapshot responds gracefully without crashing")
+    void shouldHandleLegacyOrderWithNullDeliveryGracefully() throws Exception {
+        Order legacyOrder = new Order();
+        legacyOrder.setUser(customer1);
+        legacyOrder.setOrderNumber("RH-LEGACY-TEST-99");
+        legacyOrder.setStatus(OrderStatus.CONFIRMED);
+        legacyOrder.setPaymentMethod(PaymentMethod.COD);
+        legacyOrder.setSubtotal(new BigDecimal("100.00"));
+        legacyOrder.setDeliveryFee(new BigDecimal("40.00"));
+        legacyOrder.setTotal(new BigDecimal("140.00"));
+        // snapshot fields explicitly null
+        legacyOrder.setRecipientName(null);
+        legacyOrder.setRecipientPhone(null);
+        legacyOrder.setAddressLine1(null);
+        legacyOrder.setPincode(null);
+
+        Order saved = orderRepository.save(legacyOrder);
+
+        mockMvc.perform(get("/api/v1/orders/" + saved.getId())
+                        .with(user("customer1@example.com").roles("CUSTOMER")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(saved.getId()))
+                .andExpect(jsonPath("$.orderNumber").value("RH-LEGACY-TEST-99"))
+                .andExpect(jsonPath("$.delivery").doesNotExist());
     }
 }

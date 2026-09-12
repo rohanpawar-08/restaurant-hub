@@ -6,7 +6,7 @@ import { CartService } from '../../../../core/services/cart.service';
 import { OrderService } from '../../../../core/services/order.service';
 import { AuthService } from '../../../../core/services/auth.service';
 import { RestaurantSettingsService } from '../../../../core/services/restaurant-settings.service';
-import { CustomerDetails, PaymentMethod, PaymentOption } from '../../../../shared/models/checkout.model';
+import { PaymentMethod, PaymentOption } from '../../../../shared/models/checkout.model';
 import { CreateOrderApiRequest } from '../../../../core/api/models/order-api.model';
 
 @Component({
@@ -69,10 +69,9 @@ export class Checkout implements OnInit {
     },
   ];
 
-  /** Reactive Checkout Form */
+  /** Reactive Checkout Form for immutable delivery snapshot */
   readonly checkoutForm: FormGroup = this.fb.group({
-    fullName: ['', [Validators.required, Validators.minLength(3)]],
-    email: ['', [Validators.required, Validators.email]],
+    recipientName: ['', [Validators.required, Validators.minLength(2), Validators.maxLength(120)]],
     phone: [
       '',
       [
@@ -80,27 +79,29 @@ export class Checkout implements OnInit {
         Validators.pattern(/^[6-9]\d{9}$/),
       ],
     ],
-    addressLine1: ['', [Validators.required, Validators.minLength(5)]],
-    addressLine2: [''],
-    city: ['', [Validators.required, Validators.minLength(2)]],
-    state: ['', [Validators.required, Validators.minLength(2)]],
-    postalCode: [
+    addressLine1: ['', [Validators.required, Validators.minLength(5), Validators.maxLength(255)]],
+    addressLine2: ['', [Validators.maxLength(255)]],
+    landmark: ['', [Validators.maxLength(150)]],
+    city: ['', [Validators.required, Validators.minLength(2), Validators.maxLength(100)]],
+    state: ['', [Validators.required, Validators.minLength(2), Validators.maxLength(100)]],
+    pincode: [
       '',
       [
         Validators.required,
         Validators.pattern(/^\d{6}$/),
       ],
     ],
-    deliveryInstructions: [''],
+    deliveryInstructions: ['', [Validators.maxLength(500)]],
     paymentMethod: ['cod', [Validators.required]],
   });
 
   ngOnInit(): void {
     const user = this.authService.currentUser();
     if (user) {
+      // Prefill recipientName and phone from current auth session
+      // Customer is free to edit these for this specific delivery snapshot
       this.checkoutForm.patchValue({
-        fullName: user.fullName || '',
-        email: user.email || '',
+        recipientName: user.fullName || '',
         phone: user.phone || '',
       });
     }
@@ -123,10 +124,8 @@ export class Checkout implements OnInit {
 
     if (control.errors['required']) {
       switch (fieldName) {
-        case 'fullName':
+        case 'recipientName':
           return 'Full name is required';
-        case 'email':
-          return 'Email address is required';
         case 'phone':
           return 'Mobile number is required';
         case 'addressLine1':
@@ -135,15 +134,11 @@ export class Checkout implements OnInit {
           return 'City is required';
         case 'state':
           return 'State is required';
-        case 'postalCode':
+        case 'pincode':
           return 'PIN code is required';
         default:
           return 'This field is required';
       }
-    }
-
-    if (control.errors['email']) {
-      return 'Please enter a valid email address';
     }
 
     if (control.errors['minlength']) {
@@ -151,12 +146,17 @@ export class Checkout implements OnInit {
       return `Must be at least ${requiredLength} characters`;
     }
 
+    if (control.errors['maxlength']) {
+      const requiredLength = control.errors['maxlength'].requiredLength;
+      return `Must not exceed ${requiredLength} characters`;
+    }
+
     if (control.errors['pattern']) {
       if (fieldName === 'phone') {
         return 'Please enter a valid 10-digit Indian mobile number (e.g. 9876543210)';
       }
-      if (fieldName === 'postalCode') {
-        return 'Please enter a valid 6-digit PIN code (e.g. 400001)';
+      if (fieldName === 'pincode') {
+        return 'Please enter a valid 6-digit PIN code (e.g. 416001)';
       }
     }
 
@@ -185,7 +185,7 @@ export class Checkout implements OnInit {
   }
 
   /**
-   * Handle Place Order Form Submission with Server-Authoritative Processing
+   * Handle Place Order Form Submission with Immutable Delivery Snapshot
    */
   onSubmit(): void {
     this.isSubmitted.set(true);
@@ -225,22 +225,24 @@ export class Checkout implements OnInit {
 
     const formValues = this.checkoutForm.value;
     const payload: CreateOrderApiRequest = {
-      customerName: formValues.fullName.trim(),
-      customerEmail: formValues.email.trim().toLowerCase(),
-      customerPhone: formValues.phone.trim(),
-      addressLine1: formValues.addressLine1.trim(),
-      addressLine2: formValues.addressLine2 ? formValues.addressLine2.trim() : null,
-      city: formValues.city.trim(),
-      state: formValues.state.trim(),
-      postalCode: formValues.postalCode.trim(),
-      deliveryInstructions: formValues.deliveryInstructions
-        ? formValues.deliveryInstructions.trim()
-        : null,
-      paymentMethod: 'COD',
       items: this.cartItems().map((item) => ({
         foodId: Number(item.food.id),
         quantity: item.quantity,
       })),
+      delivery: {
+        recipientName: formValues.recipientName.trim(),
+        phone: formValues.phone.trim(),
+        addressLine1: formValues.addressLine1.trim(),
+        addressLine2: formValues.addressLine2 ? formValues.addressLine2.trim() : null,
+        landmark: formValues.landmark ? formValues.landmark.trim() : null,
+        city: formValues.city.trim(),
+        state: formValues.state.trim(),
+        pincode: formValues.pincode.trim(),
+        deliveryInstructions: formValues.deliveryInstructions
+          ? formValues.deliveryInstructions.trim()
+          : null,
+      },
+      paymentMethod: 'COD',
     };
 
     this.orderService.createOrder(payload).subscribe({

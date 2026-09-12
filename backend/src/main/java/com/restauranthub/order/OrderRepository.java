@@ -50,4 +50,15 @@ public interface OrderRepository extends JpaRepository<Order, Long> {
      * Metrics query: Counts orders matching a specific status efficiently.
      */
     long countByStatus(OrderStatus status);
+
+    /**
+     * Retrieves an order by its unique human-readable order number.
+     */
+    @EntityGraph(attributePaths = {"items", "items.food"})
+    Optional<Order> findByOrderNumber(String orderNumber);
+
+    /**
+     * Checks if an order with the given order number exists.
+     */
+    boolean existsByOrderNumber(String orderNumber);
 }

@@ -10,12 +10,24 @@ describe('OrderService', () => {
 
   const mockApiResponse: OrderApiResponse = {
     id: 101,
+    orderNumber: 'RH-20260912-A1B2C3D4E5',
     userId: 1,
     status: 'CONFIRMED',
     paymentMethod: 'COD',
     subtotal: 500,
     deliveryFee: 0,
     total: 500,
+    delivery: {
+      recipientName: 'Aarav Sharma',
+      phone: '9876543210',
+      addressLine1: '402 Sunshine Apts',
+      addressLine2: null,
+      landmark: null,
+      city: 'Bengaluru',
+      state: 'Karnataka',
+      pincode: '560038',
+      deliveryInstructions: 'Leave at reception',
+    },
     customerName: 'Aarav Sharma',
     customerEmail: 'aarav@example.com',
     customerPhone: '9876543210',
@@ -61,15 +73,6 @@ describe('OrderService', () => {
 
   it('should create order via POST /api/v1/orders without sending client totals or userId', () => {
     const requestPayload: CreateOrderApiRequest = {
-      customerName: 'Aarav Sharma',
-      customerEmail: 'aarav@example.com',
-      customerPhone: '9876543210',
-      addressLine1: '402 Sunshine Apts',
-      addressLine2: null,
-      city: 'Bengaluru',
-      state: 'Karnataka',
-      postalCode: '560038',
-      deliveryInstructions: 'Leave at reception',
       paymentMethod: 'COD',
       items: [
         {
@@ -77,16 +80,31 @@ describe('OrderService', () => {
           quantity: 2,
         },
       ],
+      delivery: {
+        recipientName: 'Aarav Sharma',
+        phone: '9876543210',
+        addressLine1: '402 Sunshine Apts',
+        addressLine2: null,
+        landmark: null,
+        city: 'Bengaluru',
+        state: 'Karnataka',
+        pincode: '560038',
+        deliveryInstructions: 'Leave at reception',
+      },
     };
 
     service.createOrder(requestPayload).subscribe((order) => {
       expect(order).toBeTruthy();
       expect(order.id).toBe('101');
+      expect(order.orderNumber).toBe('RH-20260912-A1B2C3D4E5');
       expect(order.status).toBe('confirmed');
       expect(order.paymentMethod).toBe('cod');
       expect(order.subtotal).toBe(500);
       expect(order.deliveryFee).toBe(0);
       expect(order.total).toBe(500);
+      expect(order.delivery?.recipientName).toBe('Aarav Sharma');
+      expect(order.delivery?.phone).toBe('9876543210');
+      expect(order.delivery?.pincode).toBe('560038');
       expect(order.items.length).toBe(1);
       expect(order.items[0].food.name).toBe('Paneer Butter Masala');
       expect(order.items[0].food.price).toBe(250);
@@ -113,15 +131,16 @@ describe('OrderService', () => {
 
   it('should set error signal on failed order creation', () => {
     const requestPayload: CreateOrderApiRequest = {
-      customerName: 'Aarav Sharma',
-      customerEmail: 'aarav@example.com',
-      customerPhone: '9876543210',
-      addressLine1: '402 Sunshine Apts',
-      city: 'Bengaluru',
-      state: 'Karnataka',
-      postalCode: '560038',
       paymentMethod: 'COD',
       items: [{ foodId: 10, quantity: 1 }],
+      delivery: {
+        recipientName: 'Aarav Sharma',
+        phone: '9876543210',
+        addressLine1: '402 Sunshine Apts',
+        city: 'Bengaluru',
+        state: 'Karnataka',
+        pincode: '560038',
+      },
     };
 
     service.createOrder(requestPayload).subscribe({

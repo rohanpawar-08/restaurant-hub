@@ -4,12 +4,12 @@
     <div class="order-main-info">
       <div class="order-id-group">
         <span class="order-id-label">Order</span>
-        <span class="order-id-value">{{ order().id }}</span>
+        <span class="order-id-value">{{ order().orderNumber || order().id }}</span>
       </div>
       <div class="order-meta-info">
         <span class="order-date">{{ order().createdAt | date: 'medium' }}</span>
         <span class="meta-dot" aria-hidden="true">•</span>
-        <span class="customer-name">{{ order().customer.fullName }}</span>
+        <span class="customer-name">{{ order().delivery?.recipientName || order().customer.fullName }}</span>
       </div>
     </div>
 
@@ -79,40 +79,46 @@
         <div class="detail-section delivery-info-card">
           <h4 class="section-heading">
             <span class="heading-icon" aria-hidden="true">📍</span>
-            <span>Delivery & Customer Details</span>
+            <span>Delivery & Contact Details</span>
           </h4>
 
-          <div class="info-group">
-            <span class="info-label">Customer Name</span>
-            <span class="info-value font-medium">{{ order().customer.fullName }}</span>
-          </div>
+          @if (order().delivery; as del) {
+            <div class="info-group">
+              <span class="info-label">Recipient Name</span>
+              <span class="info-value font-medium">{{ del.recipientName }}</span>
+            </div>
 
-          <div class="info-group">
-            <span class="info-label">Phone Number</span>
-            <span class="info-value">+91 {{ order().customer.phone }}</span>
-          </div>
+            <div class="info-group">
+              <span class="info-label">Phone Number</span>
+              <span class="info-value">+91 {{ del.phone }}</span>
+            </div>
 
-          <div class="info-group">
-            <span class="info-label">Email Address</span>
-            <span class="info-value">{{ order().customer.email }}</span>
-          </div>
+            <div class="info-group">
+              <span class="info-label">Delivery Address</span>
+              <address class="info-value address-block">
+                {{ del.addressLine1 }}
+                @if (del.addressLine2) {
+                  , {{ del.addressLine2 }}
+                }
+                @if (del.landmark) {
+                  <br /><em>Landmark: {{ del.landmark }}</em>
+                }
+                <br />
+                {{ del.city }}, {{ del.state }} - {{ del.pincode }}
+              </address>
+            </div>
 
-          <div class="info-group">
-            <span class="info-label">Delivery Address</span>
-            <address class="info-value address-block">
-              {{ order().customer.addressLine1 }}
-              @if (order().customer.addressLine2) {
-                , {{ order().customer.addressLine2 }}
-              }
-              <br />
-              {{ order().customer.city }}, {{ order().customer.state }} - {{ order().customer.postalCode }}
-            </address>
-          </div>
-
-          @if (order().customer.deliveryInstructions) {
-            <div class="info-group delivery-note-group">
-              <span class="info-label">Delivery Instructions</span>
-              <span class="info-value note-text">"{{ order().customer.deliveryInstructions }}"</span>
+            @if (del.deliveryInstructions) {
+              <div class="info-group delivery-note-group">
+                <span class="info-label">Delivery Instructions</span>
+                <span class="info-value note-text">"{{ del.deliveryInstructions }}"</span>
+              </div>
+            }
+          } @else {
+            <div class="legacy-order-notice" role="status">
+              <p class="text-muted" style="margin: 0.5rem 0; font-style: italic; color: var(--text-muted, #888);">
+                Delivery details unavailable for this legacy order.
+              </p>
             </div>
           }
         </div>

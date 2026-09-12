@@ -13,12 +13,16 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToMany;
+import jakarta.persistence.PrePersist;
 import jakarta.persistence.Table;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.UUID;
 
 /**
  * JPA Entity representing a customer's authenticated food order.
@@ -37,6 +41,9 @@ public class Order {
     @JoinColumn(name = "user_id", nullable = false)
     private User user;
 
+    @Column(name = "order_number", nullable = false, unique = true, length = 40)
+    private String orderNumber;
+
     @Enumerated(EnumType.STRING)
     @Column(name = "status", nullable = false, length = 50)
     private OrderStatus status = OrderStatus.CONFIRMED;
@@ -54,32 +61,44 @@ public class Order {
     @Column(name = "total", nullable = false, precision = 10, scale = 2)
     private BigDecimal total;
 
-    @Column(name = "customer_name", nullable = false, length = 150)
-    private String customerName;
+    @Column(name = "recipient_name", length = 120)
+    private String recipientName;
 
-    @Column(name = "customer_email", nullable = false, length = 255)
-    private String customerEmail;
+    @Column(name = "recipient_phone", length = 15)
+    private String recipientPhone;
 
-    @Column(name = "customer_phone", nullable = false, length = 20)
-    private String customerPhone;
-
-    @Column(name = "address_line1", nullable = false, length = 255)
+    @Column(name = "address_line1", length = 255)
     private String addressLine1;
 
     @Column(name = "address_line2", length = 255)
     private String addressLine2;
 
-    @Column(name = "city", nullable = false, length = 100)
+    @Column(name = "landmark", length = 150)
+    private String landmark;
+
+    @Column(name = "city", length = 100)
     private String city;
 
-    @Column(name = "state", nullable = false, length = 100)
+    @Column(name = "state", length = 100)
     private String state;
 
-    @Column(name = "postal_code", nullable = false, length = 20)
-    private String postalCode;
+    @Column(name = "pincode", length = 6)
+    private String pincode;
 
     @Column(name = "delivery_instructions", length = 500)
     private String deliveryInstructions;
+
+    @Column(name = "customer_name", length = 150)
+    private String customerName;
+
+    @Column(name = "customer_email", length = 255)
+    private String customerEmail;
+
+    @Column(name = "customer_phone", length = 20)
+    private String customerPhone;
+
+    @Column(name = "postal_code", length = 20)
+    private String postalCode;
 
     @Column(name = "estimated_delivery_minutes", nullable = false)
     private Integer estimatedDeliveryMinutes = 35;
@@ -91,6 +110,24 @@ public class Order {
     private List<OrderItem> items = new ArrayList<>();
 
     public Order() {
+    }
+
+    public boolean hasDeliverySnapshot() {
+        return (recipientName != null && !recipientName.isBlank())
+                || (addressLine1 != null && !addressLine1.isBlank())
+                || (pincode != null && !pincode.isBlank());
+    }
+
+    @PrePersist
+    public void ensureOrderNumber() {
+        if (this.orderNumber == null || this.orderNumber.isBlank()) {
+            String datePart = LocalDate.now().format(DateTimeFormatter.ofPattern("yyyyMMdd"));
+            String randomPart = UUID.randomUUID().toString().replace("-", "").substring(0, 10).toUpperCase();
+            this.orderNumber = "RH-" + datePart + "-" + randomPart;
+        }
+        if (this.createdAt == null) {
+            this.createdAt = LocalDateTime.now();
+        }
     }
 
     public Order(User user, OrderStatus status, PaymentMethod paymentMethod,
@@ -145,6 +182,14 @@ public class Order {
 
     public void setId(Long id) {
         this.id = id;
+    }
+
+    public String getOrderNumber() {
+        return orderNumber;
+    }
+
+    public void setOrderNumber(String orderNumber) {
+        this.orderNumber = orderNumber;
     }
 
     public User getUser() {
@@ -219,6 +264,22 @@ public class Order {
         this.customerPhone = customerPhone;
     }
 
+    public String getRecipientName() {
+        return recipientName;
+    }
+
+    public void setRecipientName(String recipientName) {
+        this.recipientName = recipientName;
+    }
+
+    public String getRecipientPhone() {
+        return recipientPhone;
+    }
+
+    public void setRecipientPhone(String recipientPhone) {
+        this.recipientPhone = recipientPhone;
+    }
+
     public String getAddressLine1() {
         return addressLine1;
     }
@@ -233,6 +294,14 @@ public class Order {
 
     public void setAddressLine2(String addressLine2) {
         this.addressLine2 = addressLine2;
+    }
+
+    public String getLandmark() {
+        return landmark;
+    }
+
+    public void setLandmark(String landmark) {
+        this.landmark = landmark;
     }
 
     public String getCity() {
@@ -251,12 +320,23 @@ public class Order {
         this.state = state;
     }
 
+    public String getPincode() {
+        return pincode;
+    }
+
+    public void setPincode(String pincode) {
+        this.pincode = pincode;
+    }
+
     public String getPostalCode() {
-        return postalCode;
+        return postalCode != null ? postalCode : pincode;
     }
 
     public void setPostalCode(String postalCode) {
         this.postalCode = postalCode;
+        if (this.pincode == null && postalCode != null && postalCode.length() <= 6) {
+            this.pincode = postalCode;
+        }
     }
 
     public String getDeliveryInstructions() {

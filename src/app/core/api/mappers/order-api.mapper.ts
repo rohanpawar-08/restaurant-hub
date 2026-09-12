@@ -1,7 +1,7 @@
 import { OrderApiResponse, OrderItemApiResponse } from '../models/order-api.model';
 import { Order, OrderStatus } from '../../../shared/models/order.model';
 import { CartItem } from '../../../shared/models/cart-item.model';
-import { PaymentMethod } from '../../../shared/models/checkout.model';
+import { OrderDeliveryDetails, PaymentMethod } from '../../../shared/models/checkout.model';
 
 /**
  * Maps a backend uppercase OrderStatus to the frontend lowercase status type.
@@ -64,11 +64,27 @@ export function mapOrderItemApiResponseToCartItem(dto: OrderItemApiResponse): Ca
 }
 
 /**
- * Maps a backend OrderApiResponse DTO to the Angular frontend Order model.
+ * Maps a backend OrderApiResponse DTO to the Angular frontend Order model
+ * with immutable orderNumber and delivery snapshot.
  */
 export function mapOrderApiResponseToOrder(dto: OrderApiResponse): Order {
+  const deliverySnapshot: OrderDeliveryDetails | null = dto.delivery
+    ? {
+        recipientName: dto.delivery.recipientName,
+        phone: dto.delivery.phone,
+        addressLine1: dto.delivery.addressLine1,
+        addressLine2: dto.delivery.addressLine2 || undefined,
+        landmark: dto.delivery.landmark || undefined,
+        city: dto.delivery.city,
+        state: dto.delivery.state,
+        pincode: dto.delivery.pincode,
+        deliveryInstructions: dto.delivery.deliveryInstructions || undefined,
+      }
+    : null;
+
   return {
     id: String(dto.id),
+    orderNumber: dto.orderNumber || `RH-${dto.id}`,
     status: mapOrderStatus(dto.status),
     paymentMethod: mapPaymentMethod(dto.paymentMethod),
     subtotal: Number(dto.subtotal),
@@ -76,16 +92,17 @@ export function mapOrderApiResponseToOrder(dto: OrderApiResponse): Order {
     total: Number(dto.total),
     createdAt: dto.createdAt,
     estimatedDeliveryMinutes: dto.estimatedDeliveryMinutes || 35,
+    delivery: deliverySnapshot,
     customer: {
-      fullName: dto.customerName,
-      email: dto.customerEmail,
-      phone: dto.customerPhone,
-      addressLine1: dto.addressLine1,
-      addressLine2: dto.addressLine2 || undefined,
-      city: dto.city,
-      state: dto.state,
-      postalCode: dto.postalCode,
-      deliveryInstructions: dto.deliveryInstructions || undefined,
+      fullName: dto.customerName || (deliverySnapshot ? deliverySnapshot.recipientName : 'Valued Customer'),
+      email: dto.customerEmail || '',
+      phone: deliverySnapshot ? deliverySnapshot.phone : undefined,
+      addressLine1: deliverySnapshot?.addressLine1,
+      addressLine2: deliverySnapshot?.addressLine2,
+      city: deliverySnapshot?.city,
+      state: deliverySnapshot?.state,
+      postalCode: deliverySnapshot?.pincode,
+      deliveryInstructions: deliverySnapshot?.deliveryInstructions,
     },
     items: (dto.items || []).map(mapOrderItemApiResponseToCartItem),
   };

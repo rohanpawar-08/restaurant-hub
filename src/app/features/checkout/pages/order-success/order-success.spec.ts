@@ -43,4 +43,46 @@ describe('OrderSuccess', () => {
     expect(ordersLinks.length).toBeGreaterThanOrEqual(1);
     expect(ordersLinks[0].textContent).toContain('View My Orders');
   });
+
+  it('should display order number, total, and delivery snapshot when order is available', async () => {
+    (orderService as any).latestOrderState.set({
+      id: '500',
+      orderNumber: 'RH-20260912-ORDER500X',
+      status: 'confirmed',
+      paymentMethod: 'cod',
+      subtotal: 500,
+      deliveryFee: 40,
+      total: 540,
+      estimatedDeliveryMinutes: 35,
+      createdAt: '2026-09-12T10:00:00.000Z',
+      delivery: {
+        recipientName: 'Rohan Pawar',
+        phone: '9876543210',
+        addressLine1: 'Flat 101, Galaxy Apts',
+        addressLine2: 'MG Road',
+        landmark: 'Near City Bank',
+        city: 'Pune',
+        state: 'Maharashtra',
+        pincode: '411001',
+        deliveryInstructions: 'Ring doorbell',
+      },
+      items: [],
+      customer: {
+        fullName: 'Rohan Pawar',
+        email: 'rohan@example.com',
+        phone: '9876543210',
+      },
+    });
+
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    const compiled = fixture.nativeElement as HTMLElement;
+    expect(compiled.textContent).toContain('Order Placed Successfully!');
+    expect(compiled.textContent).toContain('RH-20260912-ORDER500X');
+    expect(compiled.textContent).toContain('Cash on Delivery');
+    expect(compiled.textContent).toContain('Flat 101, Galaxy Apts');
+    expect(compiled.textContent).toContain('Near City Bank');
+    expect(compiled.textContent).toContain('Pune, Maharashtra - 411001');
+  });
 });

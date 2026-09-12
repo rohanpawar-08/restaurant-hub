@@ -61,7 +61,7 @@
           <!-- Card Header -->
           <div class="card-header">
             <div class="header-left">
-              <span class="order-id">Order #{{ order.id }}</span>
+              <span class="order-id">Order #{{ order.orderNumber || order.id }}</span>
               <span class="order-date">{{ order.createdAt | date:'medium' }}</span>
             </div>
             <div class="header-right">
@@ -76,30 +76,56 @@
 
           <!-- Card Body Details -->
           <div class="card-body">
-            <!-- Customer Info -->
+            <!-- Customer & Delivery Snapshot Details -->
             <div class="info-section">
-              <div class="section-heading">Customer Details</div>
+              <div class="section-heading">Delivery & Customer Info</div>
               <div class="info-row">
-                <strong>Name:</strong> <span>{{ order.customer.fullName }}</span>
+                <strong>Customer:</strong> <span>{{ order.customer.fullName }} ({{ order.customer.email }})</span>
               </div>
-              <div class="info-row">
-                <strong>Phone:</strong> <span>{{ order.customer.phone }}</span>
-              </div>
-              <div class="info-row">
-                <strong>Email:</strong> <span>{{ order.customer.email }}</span>
-              </div>
-              <div class="info-row address-row">
-                <strong>Address:</strong>
-                <span>
-                  {{ order.customer.addressLine1 }}
-                  @if (order.customer.addressLine2) { , {{ order.customer.addressLine2 }} }
-                  , {{ order.customer.city }}, {{ order.customer.state }} - {{ order.customer.postalCode }}
-                </span>
-              </div>
-              @if (order.customer.deliveryInstructions) {
-                <div class="info-row note-row">
-                  <strong>Notes:</strong> <span>{{ order.customer.deliveryInstructions }}</span>
+
+              @if (order.delivery; as del) {
+                <div class="info-row">
+                  <strong>Recipient:</strong> <span>{{ del.recipientName }}</span>
                 </div>
+                <div class="info-row">
+                  <strong>Phone:</strong> <span>+91 {{ del.phone }}</span>
+                </div>
+                <div class="info-row address-row">
+                  <strong>Address:</strong>
+                  <span>
+                    {{ del.addressLine1 }}
+                    @if (del.addressLine2) { , {{ del.addressLine2 }} }
+                    <br />
+                    {{ del.city }}, {{ del.state }}
+                  </span>
+                </div>
+                @if (del.landmark) {
+                  <div class="info-row">
+                    <strong>Landmark:</strong> <span>{{ del.landmark }}</span>
+                  </div>
+                }
+                <div class="info-row">
+                  <strong>PIN Code:</strong> <span>{{ del.pincode }}</span>
+                </div>
+                @if (del.deliveryInstructions) {
+                  <div class="info-row note-row">
+                    <strong>Instructions:</strong> <span>"{{ del.deliveryInstructions }}"</span>
+                  </div>
+                }
+              } @else {
+                <div class="info-row">
+                  <span class="text-muted" style="font-style: italic;">Delivery details unavailable for this legacy order.</span>
+                </div>
+                @if (order.customer.addressLine1) {
+                  <div class="info-row address-row">
+                    <strong>Legacy Address:</strong>
+                    <span>
+                      {{ order.customer.addressLine1 }}
+                      @if (order.customer.addressLine2) { , {{ order.customer.addressLine2 }} }
+                      , {{ order.customer.city }}, {{ order.customer.state }} - {{ order.customer.postalCode }}
+                    </span>
+                  </div>
+                }
               }
             </div>
 

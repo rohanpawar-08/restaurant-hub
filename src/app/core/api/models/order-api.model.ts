@@ -1,6 +1,7 @@
 /**
  * Spring Boot Order REST API contract models.
- * Matches backend `CreateOrderRequest`, `OrderItemRequest`, `OrderResponse`, and `OrderItemResponse`.
+ * Matches backend `CreateOrderRequest`, `OrderDeliveryRequest`, `OrderItemRequest`,
+ * `OrderResponse`, `OrderDeliveryResponse`, and `OrderItemResponse`.
  */
 
 export interface OrderItemApiRequest {
@@ -8,18 +9,34 @@ export interface OrderItemApiRequest {
   quantity: number;
 }
 
-export interface CreateOrderApiRequest {
-  customerName: string;
-  customerEmail: string;
-  customerPhone: string;
+export interface OrderDeliveryApiRequest {
+  recipientName: string;
+  phone: string;
   addressLine1: string;
   addressLine2?: string | null;
+  landmark?: string | null;
   city: string;
   state: string;
-  postalCode: string;
+  pincode: string;
   deliveryInstructions?: string | null;
-  paymentMethod: 'COD' | 'UPI' | 'CARD';
+}
+
+export interface CreateOrderApiRequest {
   items: OrderItemApiRequest[];
+  delivery: OrderDeliveryApiRequest;
+  paymentMethod?: 'COD' | 'UPI' | 'CARD';
+}
+
+export interface OrderDeliveryApiResponse {
+  recipientName: string;
+  phone: string;
+  addressLine1: string;
+  addressLine2?: string | null;
+  landmark?: string | null;
+  city: string;
+  state: string;
+  pincode: string;
+  deliveryInstructions?: string | null;
 }
 
 export interface OrderItemApiResponse {
@@ -33,21 +50,23 @@ export interface OrderItemApiResponse {
 
 export interface OrderApiResponse {
   id: number;
+  orderNumber?: string;
   userId: number;
+  customerName: string;
+  customerEmail: string;
+  customerPhone?: string;
+  addressLine1?: string;
+  addressLine2?: string | null;
+  city?: string;
+  state?: string;
+  postalCode?: string;
+  deliveryInstructions?: string | null;
   status: 'CONFIRMED' | 'PREPARING' | 'READY' | 'OUT_FOR_DELIVERY' | 'DELIVERED' | 'CANCELLED';
   paymentMethod: 'COD' | 'UPI' | 'CARD';
   subtotal: number;
   deliveryFee: number;
   total: number;
-  customerName: string;
-  customerEmail: string;
-  customerPhone: string;
-  addressLine1: string;
-  addressLine2?: string | null;
-  city: string;
-  state: string;
-  postalCode: string;
-  deliveryInstructions?: string | null;
+  delivery?: OrderDeliveryApiResponse | null;
   estimatedDeliveryMinutes: number;
   createdAt: string;
   items: OrderItemApiResponse[];

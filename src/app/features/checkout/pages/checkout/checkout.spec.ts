@@ -108,8 +108,7 @@ describe('Checkout', () => {
     await fixture.whenStable();
 
     expect(component).toBeTruthy();
-    expect(component.checkoutForm.get('fullName')?.value).toBe('Rohan Pawar');
-    expect(component.checkoutForm.get('email')?.value).toBe('rohan@example.com');
+    expect(component.checkoutForm.get('recipientName')?.value).toBe('Rohan Pawar');
     expect(component.checkoutForm.get('phone')?.value).toBe('9876543210');
   });
 
@@ -122,6 +121,25 @@ describe('Checkout', () => {
     await fixture.whenStable();
 
     expect(component.checkoutForm.valid).toBe(false);
+  });
+
+  it('should validate required fields', async () => {
+    fixture = TestBed.createComponent(Checkout);
+    component = fixture.componentInstance;
+    fixture.detectChanges();
+
+    const form = component.checkoutForm;
+    expect(form.get('recipientName')?.valid).toBe(false);
+    expect(form.get('phone')?.valid).toBe(false);
+    expect(form.get('addressLine1')?.valid).toBe(false);
+    expect(form.get('city')?.valid).toBe(false);
+    expect(form.get('state')?.valid).toBe(false);
+    expect(form.get('pincode')?.valid).toBe(false);
+
+    // Optional fields should be valid even when empty
+    expect(form.get('addressLine2')?.valid).toBe(true);
+    expect(form.get('landmark')?.valid).toBe(true);
+    expect(form.get('deliveryInstructions')?.valid).toBe(true);
   });
 
   it('should validate 10-digit Indian phone numbers', async () => {
@@ -145,7 +163,7 @@ describe('Checkout', () => {
     component = fixture.componentInstance;
     fixture.detectChanges();
 
-    const pinControl = component.checkoutForm.get('postalCode');
+    const pinControl = component.checkoutForm.get('pincode');
     pinControl?.setValue('5600');
     expect(pinControl?.valid).toBe(false);
 
@@ -222,14 +240,14 @@ describe('Checkout', () => {
     fixture.detectChanges();
 
     component.checkoutForm.setValue({
-      fullName: 'Rohan Pawar',
-      email: 'rohan@example.com',
+      recipientName: 'Rohan Pawar',
       phone: '9876543210',
       addressLine1: '123 MG Road',
       addressLine2: '',
+      landmark: '',
       city: 'Mumbai',
       state: 'Maharashtra',
-      postalCode: '400001',
+      pincode: '400001',
       deliveryInstructions: '',
       paymentMethod: 'cod',
     });
@@ -237,21 +255,79 @@ describe('Checkout', () => {
     component.onSubmit();
 
     expect(createOrderSpy).toHaveBeenCalledWith({
-      customerName: 'Rohan Pawar',
-      customerEmail: 'rohan@example.com',
-      customerPhone: '9876543210',
-      addressLine1: '123 MG Road',
-      addressLine2: null,
-      city: 'Mumbai',
-      state: 'Maharashtra',
-      postalCode: '400001',
-      deliveryInstructions: null,
       paymentMethod: 'COD',
       items: [{ foodId: 10, quantity: 2 }],
+      delivery: {
+        recipientName: 'Rohan Pawar',
+        phone: '9876543210',
+        addressLine1: '123 MG Road',
+        addressLine2: null,
+        landmark: null,
+        city: 'Mumbai',
+        state: 'Maharashtra',
+        pincode: '400001',
+        deliveryInstructions: null,
+      },
     });
 
     expect(clearCartSpy).toHaveBeenCalled();
     expect(navigateSpy).toHaveBeenCalledWith(['/order-success']);
+  });
+
+  it('should disable Place Order button while form is invalid', async () => {
+    cartService.addToCart(mockFood);
+
+    fixture = TestBed.createComponent(Checkout);
+    component = fixture.componentInstance;
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    const submitBtn = fixture.nativeElement.querySelector('button[type="submit"]') as HTMLButtonElement;
+    expect(submitBtn.disabled).toBe(true);
+
+    component.checkoutForm.setValue({
+      recipientName: 'Rohan Pawar',
+      phone: '9876543210',
+      addressLine1: '123 MG Road',
+      addressLine2: '',
+      landmark: '',
+      city: 'Mumbai',
+      state: 'Maharashtra',
+      pincode: '400001',
+      deliveryInstructions: '',
+      paymentMethod: 'cod',
+    });
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    expect(submitBtn.disabled).toBe(false);
+  });
+
+  it('should prevent double submission when already submitting', async () => {
+    cartService.addToCart(mockFood);
+    const createOrderSpy = vi.spyOn(orderService, 'createOrder').mockReturnValue(of(mockOrderResponse));
+
+    fixture = TestBed.createComponent(Checkout);
+    component = fixture.componentInstance;
+    fixture.detectChanges();
+
+    component.checkoutForm.setValue({
+      recipientName: 'Rohan Pawar',
+      phone: '9876543210',
+      addressLine1: '123 MG Road',
+      addressLine2: '',
+      landmark: '',
+      city: 'Mumbai',
+      state: 'Maharashtra',
+      pincode: '400001',
+      deliveryInstructions: '',
+      paymentMethod: 'cod',
+    });
+
+    component.isSubmitting.set(true);
+    component.onSubmit();
+
+    expect(createOrderSpy).not.toHaveBeenCalled();
   });
 
   it('should NOT submit order if payment method is not COD', async () => {
@@ -264,14 +340,14 @@ describe('Checkout', () => {
     fixture.detectChanges();
 
     component.checkoutForm.setValue({
-      fullName: 'Rohan Pawar',
-      email: 'rohan@example.com',
+      recipientName: 'Rohan Pawar',
       phone: '9876543210',
       addressLine1: '123 MG Road',
       addressLine2: '',
+      landmark: '',
       city: 'Mumbai',
       state: 'Maharashtra',
-      postalCode: '400001',
+      pincode: '400001',
       deliveryInstructions: '',
       paymentMethod: 'upi',
     });
@@ -299,14 +375,14 @@ describe('Checkout', () => {
     fixture.detectChanges();
 
     component.checkoutForm.setValue({
-      fullName: 'Rohan Pawar',
-      email: 'rohan@example.com',
+      recipientName: 'Rohan Pawar',
       phone: '9876543210',
       addressLine1: '123 MG Road',
       addressLine2: '',
+      landmark: '',
       city: 'Mumbai',
       state: 'Maharashtra',
-      postalCode: '400001',
+      pincode: '400001',
       deliveryInstructions: '',
       paymentMethod: 'cod',
     });
@@ -332,14 +408,14 @@ describe('Checkout', () => {
     fixture.detectChanges();
 
     component.checkoutForm.setValue({
-      fullName: 'Rohan Pawar',
-      email: 'rohan@example.com',
+      recipientName: 'Rohan Pawar',
       phone: '9876543210',
       addressLine1: '123 MG Road',
       addressLine2: '',
+      landmark: '',
       city: 'Mumbai',
       state: 'Maharashtra',
-      postalCode: '400001',
+      pincode: '400001',
       deliveryInstructions: '',
       paymentMethod: 'cod',
     });

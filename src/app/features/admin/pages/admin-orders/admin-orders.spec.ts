@@ -190,4 +190,43 @@ describe('AdminOrders', () => {
     const compiled = fixture.nativeElement as HTMLElement;
     expect(compiled.textContent).toContain('Cannot transition order from status DELIVERED to PREPARING.');
   });
+
+  it('should render delivery snapshot for new orders and fallback for legacy orders', () => {
+    const ordersWithSnapshot: Order[] = [
+      {
+        ...mockOrders[0],
+        orderNumber: 'RH-20260912-ABCDE12345',
+        delivery: {
+          recipientName: 'Aarav Sharma',
+          phone: '9876543210',
+          addressLine1: 'Flat 402, Lotus Apts',
+          addressLine2: 'MG Road',
+          landmark: 'Opp Metro',
+          city: 'Mumbai',
+          state: 'Maharashtra',
+          pincode: '400001',
+          deliveryInstructions: 'Do not ring bell',
+        },
+      },
+      {
+        ...mockOrders[1],
+        delivery: null,
+      },
+    ];
+
+    vi.spyOn(adminService, 'getOrders').mockReturnValue(of(ordersWithSnapshot));
+    (adminService as any).adminOrdersState.set(ordersWithSnapshot);
+
+    fixture = TestBed.createComponent(AdminOrders);
+    component = fixture.componentInstance;
+    fixture.detectChanges();
+
+    const compiled = fixture.nativeElement as HTMLElement;
+    expect(compiled.textContent).toContain('Order #RH-20260912-ABCDE12345');
+    expect(compiled.textContent).toContain('Aarav Sharma');
+    expect(compiled.textContent).toContain('Flat 402, Lotus Apts');
+    expect(compiled.textContent).toContain('Opp Metro');
+    expect(compiled.textContent).toContain('Do not ring bell');
+    expect(compiled.textContent).toContain('Delivery details unavailable for this legacy order.');
+  });
 });

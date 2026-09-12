@@ -10,6 +10,18 @@ describe('OrderCard', () => {
 
   const mockOrder: Order = {
     id: 'RH-9001',
+    orderNumber: 'RH-20260912-9001',
+    delivery: {
+      recipientName: 'Rohan Sharma',
+      phone: '9876543210',
+      addressLine1: 'Flat 304, Green Heights',
+      addressLine2: 'Indiranagar',
+      landmark: 'Opposite Park',
+      city: 'Bengaluru',
+      state: 'Karnataka',
+      pincode: '560038',
+      deliveryInstructions: 'Ring doorbell twice',
+    },
     items: [
       {
         food: {
@@ -80,7 +92,7 @@ describe('OrderCard', () => {
 
   it('should render key order summary details correctly', () => {
     const compiled = fixture.nativeElement as HTMLElement;
-    expect(compiled.textContent).toContain('RH-9001');
+    expect(compiled.textContent).toContain('RH-20260912-9001');
     expect(compiled.textContent).toContain('Rohan Sharma');
     expect(compiled.textContent).toContain('5 items');
     expect(compiled.textContent).toContain('Paneer Tikka Masala');
@@ -118,5 +130,21 @@ describe('OrderCard', () => {
     expect(component.getPaymentMethodLabel('cod')).toBe('Cash on Delivery');
     expect(component.getPaymentMethodLabel('upi')).toBe('UPI Payment');
     expect(component.getPaymentMethodLabel('card')).toBe('Credit / Debit Card');
+  });
+
+  it('should display graceful fallback message for legacy orders without delivery snapshot', async () => {
+    const legacyOrder: Order = {
+      ...mockOrder,
+      orderNumber: undefined,
+      delivery: null,
+    };
+
+    componentRef.setInput('order', legacyOrder);
+    component.toggleDetails();
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    const compiled = fixture.nativeElement as HTMLElement;
+    expect(compiled.textContent).toContain('Delivery details unavailable for this legacy order.');
   });
 });

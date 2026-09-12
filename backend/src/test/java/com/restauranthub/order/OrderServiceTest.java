@@ -642,4 +642,114 @@ class OrderServiceTest {
         assertEquals(new BigDecimal("325.00"), response.total());
         assertEquals(45, response.estimatedDeliveryMinutes());
     }
+
+    @Test
+    @DisplayName("Should generate unique order number in RH-YYYYMMDD-XXXXXXXXXX format and persist delivery snapshot")
+    void shouldPersistImmutableDeliverySnapshotAndGenerateOrderNumber() {
+        when(userRepository.findByEmailIgnoreCase("rohan@example.com")).thenReturn(Optional.of(testUser));
+        when(foodRepository.findById(100L)).thenReturn(Optional.of(testFood1));
+        when(orderRepository.save(any(Order.class))).thenAnswer(invocation -> {
+            Order o = invocation.getArgument(0);
+            o.setId(999L);
+            return o;
+        });
+
+        com.restauranthub.order.dto.OrderDeliveryRequest delivery = new com.restauranthub.order.dto.OrderDeliveryRequest(
+                "Priya Sharma",
+                "9876543210",
+                "House 42, Green Avenue",
+                "Near City Mall",
+                "Opposite Grand Hotel",
+                "Pune",
+                "Maharashtra",
+                "411001",
+                "Leave at front door"
+        );
+
+        CreateOrderRequest request = new CreateOrderRequest(
+                List.of(new OrderItemRequest(100L, 1)),
+                delivery,
+                PaymentMethod.COD
+        );
+
+        OrderResponse response = orderService.createOrder(request, "rohan@example.com");
+
+        assertNotNull(response);
+        assertNotNull(response.orderNumber());
+        org.junit.jupiter.api.Assertions.assertTrue(response.orderNumber().matches("^RH-\\d{8}-[A-Z0-9]{10}$"),
+                "Order number must match RH-YYYYMMDD-XXXXXXXXXX: " + response.orderNumber());
+        assertNotNull(response.delivery());
+        assertEquals("Priya Sharma", response.delivery().recipientName());
+        assertEquals("9876543210", response.delivery().phone());
+        assertEquals("House 42, Green Avenue", response.delivery().addressLine1());
+        assertEquals("Near City Mall", response.delivery().addressLine2());
+        assertEquals("Opposite Grand Hotel", response.delivery().landmark());
+        assertEquals("Pune", response.delivery().city());
+        assertEquals("Maharashtra", response.delivery().state());
+        assertEquals("411001", response.delivery().pincode());
+        assertEquals("Leave at front door", response.delivery().deliveryInstructions());
+    }
+
+    @Test
+    @DisplayName("Subsequent customer profile updates must never alter historical order snapshot")
+    void shouldDemonstrateProfileChangeDoesNotAffectPastOrderSnapshot() {
+        when(userRepository.findByEmailIgnoreCase("rohan@example.com")).thenReturn(Optional.of(testUser));
+        when(foodRepository.findById(100L)).thenReturn(Optional.of(testFood1));
+
+        Order[] capturedOrder = new Order[1];
+        when(orderRepository.save(any(Order.class))).thenAnswer(invocation -> {
+            capturedOrder[0] = invocation.getArgument(0);
+            capturedOrder[0].setId(1000L);
+            return capturedOrder[0];
+        });
+
+        com.restauranthub.order.dto.OrderDeliveryRequest delivery = new com.restauranthub.order.dto.OrderDeliveryRequest(
+                "Rohan Pawar Original",
+                "9876543210",
+                "Original Address 100",
+                null,
+                null,
+                "Kolhapur",
+                "Maharashtra",
+                "416001",
+                null
+        );
+
+        CreateOrderRequest request = new CreateOrderRequest(
+                List.of(new OrderItemRequest(100L, 1)),
+                delivery,
+                PaymentMethod.COD
+        );
+
+        orderService.createOrder(request, "rohan@example.com");
+
+        assertNotNull(capturedOrder[0]);
+        assertEquals("Rohan Pawar Original", capturedOrder[0].getRecipientName());
+        assertEquals("Original Address 100", capturedOrder[0].getAddressLine1());
+
+        // Now simulate the customer updating their user profile:
+        testUser.setFullName("Rohan Pawar Modified");
+        testUser.setPhone("9111111111");
+
+        // The order entity snapshot remains completely unchanged
+        assertEquals("Rohan Pawar Original", capturedOrder[0].getRecipientName());
+        assertEquals("Original Address 100", capturedOrder[0].getAddressLine1());
+        assertEquals("9876543210", capturedOrder[0].getRecipientPhone());
+    }
+
+    @Test
+    @DisplayName("Should throw IllegalArgumentException when delivery is null")
+    void shouldThrowWhenDeliveryIsNull() {
+        when(userRepository.findByEmailIgnoreCase("rohan@example.com")).thenReturn(Optional.of(testUser));
+
+        CreateOrderRequest request = new CreateOrderRequest(
+                List.of(new OrderItemRequest(100L, 1)),
+                null,
+                PaymentMethod.COD
+        );
+
+        assertThrows(IllegalArgumentException.class, () ->
+                orderService.createOrder(request, "rohan@example.com")
+        );
+    }
 }

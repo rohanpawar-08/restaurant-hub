@@ -8,7 +8,7 @@
             <span class="checkmark-icon">✓</span>
           </div>
           <span class="confirmed-tag">Order Confirmed</span>
-          <h1 class="success-title">Thank you for your order!</h1>
+          <h1 class="success-title">Order Placed Successfully!</h1>
           <p class="success-subtitle">
             Your chef-crafted dishes are being prepared with fresh ingredients.
           </p>
@@ -17,8 +17,8 @@
         <!-- Order Meta Bar -->
         <div class="order-meta-bar">
           <div class="meta-item">
-            <span class="meta-label">Order ID</span>
-            <span class="meta-value order-id-highlight">{{ currentOrder.id }}</span>
+            <span class="meta-label">Order Number</span>
+            <span class="meta-value order-id-highlight">{{ currentOrder.orderNumber || currentOrder.id }}</span>
           </div>
           <div class="meta-item">
             <span class="meta-label">Date & Time</span>
@@ -39,39 +39,80 @@
           <div class="estimate-icon" aria-hidden="true">🛵</div>
           <div class="estimate-info">
             <h2 class="estimate-title">Estimated Delivery: ~{{ currentOrder.estimatedDeliveryMinutes || 35 }} Minutes</h2>
-            <p class="estimate-desc">
-              Delivering hot & fresh to:
-              <strong>{{ currentOrder.customer.addressLine1 }}</strong>
-              @if (currentOrder.customer.addressLine2) {
-                , {{ currentOrder.customer.addressLine2 }}
+            @if (currentOrder.delivery; as del) {
+              <p class="estimate-desc">
+                Delivering hot & fresh to:
+                <strong>{{ del.addressLine1 }}</strong>
+                @if (del.addressLine2) {
+                  , {{ del.addressLine2 }}
+                }
+                @if (del.landmark) {
+                  (Near {{ del.landmark }})
+                }
+                , {{ del.city }}, {{ del.state }} - {{ del.pincode }}
+              </p>
+              @if (del.deliveryInstructions) {
+                <p class="delivery-notes">
+                  <em>Instructions: "{{ del.deliveryInstructions }}"</em>
+                </p>
               }
-              , {{ currentOrder.customer.city }}, {{ currentOrder.customer.state }} - {{ currentOrder.customer.postalCode }}
-            </p>
-            @if (currentOrder.customer.deliveryInstructions) {
-              <p class="delivery-notes">
-                <em>Note: "{{ currentOrder.customer.deliveryInstructions }}"</em>
+            } @else {
+              <p class="estimate-desc">
+                Delivering hot & fresh to:
+                <strong>{{ currentOrder.customer.addressLine1 }}</strong>
+                @if (currentOrder.customer.addressLine2) {
+                  , {{ currentOrder.customer.addressLine2 }}
+                }
+                , {{ currentOrder.customer.city }}, {{ currentOrder.customer.state }} - {{ currentOrder.customer.postalCode }}
               </p>
             }
           </div>
         </div>
 
         <div class="confirmation-sections-grid">
-          <!-- Left: Customer & Delivery Details -->
+          <!-- Left: Recipient & Delivery Snapshot Details -->
           <div class="details-card">
-            <h2 class="section-title">Customer Information</h2>
+            <h2 class="section-title">Delivery Snapshot</h2>
             <div class="customer-info-list">
-              <div class="info-row">
-                <span class="info-label">Customer Name:</span>
-                <strong class="info-val">{{ currentOrder.customer.fullName }}</strong>
-              </div>
-              <div class="info-row">
-                <span class="info-label">Phone Number:</span>
-                <span class="info-val">+91 {{ currentOrder.customer.phone }}</span>
-              </div>
-              <div class="info-row">
-                <span class="info-label">Email Address:</span>
-                <span class="info-val">{{ currentOrder.customer.email }}</span>
-              </div>
+              @if (currentOrder.delivery; as del) {
+                <div class="info-row">
+                  <span class="info-label">Recipient Name:</span>
+                  <strong class="info-val">{{ del.recipientName }}</strong>
+                </div>
+                <div class="info-row">
+                  <span class="info-label">Contact Phone:</span>
+                  <span class="info-val">+91 {{ del.phone }}</span>
+                </div>
+                <div class="info-row">
+                  <span class="info-label">Delivery Address:</span>
+                  <span class="info-val">
+                    {{ del.addressLine1 }}
+                    @if (del.addressLine2) { , {{ del.addressLine2 }} }
+                    <br />
+                    @if (del.landmark) { <em>Landmark: {{ del.landmark }}</em><br /> }
+                    {{ del.city }}, {{ del.state }} - {{ del.pincode }}
+                  </span>
+                </div>
+                @if (del.deliveryInstructions) {
+                  <div class="info-row">
+                    <span class="info-label">Instructions:</span>
+                    <span class="info-val">{{ del.deliveryInstructions }}</span>
+                  </div>
+                }
+              } @else {
+                <div class="info-row">
+                  <span class="info-label">Customer Name:</span>
+                  <strong class="info-val">{{ currentOrder.customer.fullName }}</strong>
+                </div>
+                <div class="info-row">
+                  <span class="info-label">Phone Number:</span>
+                  <span class="info-val">+91 {{ currentOrder.customer.phone }}</span>
+                </div>
+                <div class="info-row">
+                  <span class="info-label">Email:</span>
+                  <span class="info-val">{{ currentOrder.customer.email }}</span>
+                </div>
+              }
             </div>
           </div>
 
@@ -110,7 +151,7 @@
               <div class="table-divider" aria-hidden="true"></div>
 
               <div class="bill-row grand-total-bill">
-                <span>Total Paid / Payable</span>
+                <span>Total Amount (COD)</span>
                 <span class="grand-amount">
                   {{ currentOrder.total | currency: 'INR' : 'symbol' : '1.0-2' }}
                 </span>

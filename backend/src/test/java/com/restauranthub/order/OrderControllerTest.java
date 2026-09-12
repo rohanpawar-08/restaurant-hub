@@ -2,7 +2,7 @@ package com.restauranthub.order;
 
 import com.restauranthub.common.exception.GlobalExceptionHandler;
 import com.restauranthub.order.dto.CreateOrderRequest;
-import com.restauranthub.order.dto.OrderItemRequest;
+import com.restauranthub.order.dto.OrderDeliveryResponse;
 import com.restauranthub.order.dto.OrderItemResponse;
 import com.restauranthub.order.dto.OrderResponse;
 import com.restauranthub.order.exception.FoodUnavailableException;
@@ -54,25 +54,32 @@ class OrderControllerTest {
     }
 
     @Test
-    @DisplayName("POST /api/v1/orders should return 201 Created on valid order payload")
+    @DisplayName("POST /api/v1/orders should return 201 Created on valid order payload with delivery snapshot")
     void shouldCreateOrderSuccessfully() throws Exception {
+        OrderDeliveryResponse deliveryResp = new OrderDeliveryResponse(
+                "Rohan Pawar",
+                "9876543210",
+                "123 MG Road",
+                "Apt 4B",
+                "Near Station",
+                "Mumbai",
+                "Maharashtra",
+                "400001",
+                "Call before delivery"
+        );
+
         OrderResponse response = new OrderResponse(
                 100L,
+                "RH-20260912-8F2A91C74B",
                 1L,
+                "Rohan Pawar",
+                "rohan@example.com",
                 OrderStatus.CONFIRMED,
                 PaymentMethod.COD,
                 new BigDecimal("250.00"),
                 new BigDecimal("40.00"),
                 new BigDecimal("290.00"),
-                "Rohan Pawar",
-                "rohan@example.com",
-                "9876543210",
-                "123 MG Road",
-                "Apt 4B",
-                "Mumbai",
-                "Maharashtra",
-                "400001",
-                "Call before delivery",
+                deliveryResp,
                 35,
                 LocalDateTime.now(),
                 List.of(
@@ -84,22 +91,24 @@ class OrderControllerTest {
 
         String json = """
                 {
-                    "customerName": "Rohan Pawar",
-                    "customerEmail": "rohan@example.com",
-                    "customerPhone": "9876543210",
-                    "addressLine1": "123 MG Road",
-                    "addressLine2": "Apt 4B",
-                    "city": "Mumbai",
-                    "state": "Maharashtra",
-                    "postalCode": "400001",
-                    "deliveryInstructions": "Call before delivery",
-                    "paymentMethod": "COD",
                     "items": [
                         {
                             "foodId": 10,
                             "quantity": 1
                         }
-                    ]
+                    ],
+                    "delivery": {
+                        "recipientName": "Rohan Pawar",
+                        "phone": "9876543210",
+                        "addressLine1": "123 MG Road",
+                        "addressLine2": "Apt 4B",
+                        "landmark": "Near Station",
+                        "city": "Mumbai",
+                        "state": "Maharashtra",
+                        "pincode": "400001",
+                        "deliveryInstructions": "Call before delivery"
+                    },
+                    "paymentMethod": "COD"
                 }
                 """;
 
@@ -109,28 +118,35 @@ class OrderControllerTest {
                         .content(json))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.id").value(100))
+                .andExpect(jsonPath("$.orderNumber").value("RH-20260912-8F2A91C74B"))
                 .andExpect(jsonPath("$.status").value("CONFIRMED"))
                 .andExpect(jsonPath("$.paymentMethod").value("COD"))
                 .andExpect(jsonPath("$.subtotal").value(250.00))
                 .andExpect(jsonPath("$.deliveryFee").value(40.00))
                 .andExpect(jsonPath("$.total").value(290.00))
+                .andExpect(jsonPath("$.delivery.recipientName").value("Rohan Pawar"))
+                .andExpect(jsonPath("$.delivery.phone").value("9876543210"))
+                .andExpect(jsonPath("$.delivery.addressLine1").value("123 MG Road"))
+                .andExpect(jsonPath("$.delivery.landmark").value("Near Station"))
+                .andExpect(jsonPath("$.delivery.pincode").value("400001"))
                 .andExpect(jsonPath("$.items[0].foodName").value("Paneer Butter Masala"));
     }
 
     @Test
-    @DisplayName("POST /api/v1/orders should return 400 Bad Request on invalid customer info")
-    void shouldReturn400OnInvalidCustomerInfo() throws Exception {
+    @DisplayName("POST /api/v1/orders should return 400 Bad Request on invalid delivery data")
+    void shouldReturn400OnInvalidDeliveryData() throws Exception {
         String json = """
                 {
-                    "customerName": "R",
-                    "customerEmail": "invalid-email",
-                    "customerPhone": "123",
-                    "addressLine1": "Too",
-                    "city": "",
-                    "state": "",
-                    "postalCode": "12",
-                    "paymentMethod": "COD",
-                    "items": []
+                    "items": [],
+                    "delivery": {
+                        "recipientName": "R",
+                        "phone": "12345",
+                        "addressLine1": "Too",
+                        "city": "",
+                        "state": "",
+                        "pincode": "12"
+                    },
+                    "paymentMethod": "COD"
                 }
                 """;
 
@@ -151,20 +167,21 @@ class OrderControllerTest {
 
         String json = """
                 {
-                    "customerName": "Rohan Pawar",
-                    "customerEmail": "rohan@example.com",
-                    "customerPhone": "9876543210",
-                    "addressLine1": "123 MG Road",
-                    "city": "Mumbai",
-                    "state": "Maharashtra",
-                    "postalCode": "400001",
-                    "paymentMethod": "COD",
                     "items": [
                         {
                             "foodId": 10,
                             "quantity": 1
                         }
-                    ]
+                    ],
+                    "delivery": {
+                        "recipientName": "Rohan Pawar",
+                        "phone": "9876543210",
+                        "addressLine1": "123 MG Road",
+                        "city": "Mumbai",
+                        "state": "Maharashtra",
+                        "pincode": "400001"
+                    },
+                    "paymentMethod": "COD"
                 }
                 """;
 
@@ -180,23 +197,30 @@ class OrderControllerTest {
     @Test
     @DisplayName("GET /api/v1/orders should return 200 OK with list of customer orders")
     void shouldReturnCustomerOrders() throws Exception {
+        OrderDeliveryResponse deliveryResp = new OrderDeliveryResponse(
+                "Rohan Pawar",
+                "9876543210",
+                "123 MG Road",
+                null,
+                null,
+                "Mumbai",
+                "Maharashtra",
+                "400001",
+                null
+        );
+
         OrderResponse order = new OrderResponse(
                 100L,
+                "RH-20260912-8F2A91C74B",
                 1L,
+                "Rohan Pawar",
+                "rohan@example.com",
                 OrderStatus.CONFIRMED,
                 PaymentMethod.COD,
                 new BigDecimal("250.00"),
                 new BigDecimal("40.00"),
                 new BigDecimal("290.00"),
-                "Rohan Pawar",
-                "rohan@example.com",
-                "9876543210",
-                "123 MG Road",
-                null,
-                "Mumbai",
-                "Maharashtra",
-                "400001",
-                null,
+                deliveryResp,
                 35,
                 LocalDateTime.now(),
                 List.of()
@@ -208,29 +232,37 @@ class OrderControllerTest {
                         .principal(mockPrincipal))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].id").value(100))
+                .andExpect(jsonPath("$[0].orderNumber").value("RH-20260912-8F2A91C74B"))
                 .andExpect(jsonPath("$[0].status").value("CONFIRMED"));
     }
 
     @Test
     @DisplayName("GET /api/v1/orders/{id} should return 200 OK when owned")
     void shouldReturnOrderByIdWhenOwned() throws Exception {
+        OrderDeliveryResponse deliveryResp = new OrderDeliveryResponse(
+                "Rohan Pawar",
+                "9876543210",
+                "123 MG Road",
+                null,
+                null,
+                "Mumbai",
+                "Maharashtra",
+                "400001",
+                null
+        );
+
         OrderResponse order = new OrderResponse(
                 100L,
+                "RH-20260912-8F2A91C74B",
                 1L,
+                "Rohan Pawar",
+                "rohan@example.com",
                 OrderStatus.CONFIRMED,
                 PaymentMethod.COD,
                 new BigDecimal("250.00"),
                 new BigDecimal("40.00"),
                 new BigDecimal("290.00"),
-                "Rohan Pawar",
-                "rohan@example.com",
-                "9876543210",
-                "123 MG Road",
-                null,
-                "Mumbai",
-                "Maharashtra",
-                "400001",
-                null,
+                deliveryResp,
                 35,
                 LocalDateTime.now(),
                 List.of()
@@ -241,7 +273,8 @@ class OrderControllerTest {
         mockMvc.perform(get("/api/v1/orders/100")
                         .principal(mockPrincipal))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.id").value(100));
+                .andExpect(jsonPath("$.id").value(100))
+                .andExpect(jsonPath("$.orderNumber").value("RH-20260912-8F2A91C74B"));
     }
 
     @Test
@@ -266,20 +299,21 @@ class OrderControllerTest {
 
         String json = """
                 {
-                    "customerName": "Rohan Pawar",
-                    "customerEmail": "rohan@example.com",
-                    "customerPhone": "9876543210",
-                    "addressLine1": "123 MG Road",
-                    "city": "Mumbai",
-                    "state": "Maharashtra",
-                    "postalCode": "400001",
-                    "paymentMethod": "UPI",
                     "items": [
                         {
                             "foodId": 10,
                             "quantity": 1
                         }
-                    ]
+                    ],
+                    "delivery": {
+                        "recipientName": "Rohan Pawar",
+                        "phone": "9876543210",
+                        "addressLine1": "123 MG Road",
+                        "city": "Mumbai",
+                        "state": "Maharashtra",
+                        "pincode": "400001"
+                    },
+                    "paymentMethod": "UPI"
                 }
                 """;
 

@@ -1,5 +1,5 @@
 import { CartItem } from './cart-item.model';
-import { CustomerDetails, PaymentMethod } from './checkout.model';
+import { CustomerDetails, OrderDeliveryDetails, PaymentMethod } from './checkout.model';
 
 export type OrderStatus =
   | 'confirmed'
@@ -11,8 +11,10 @@ export type OrderStatus =
 
 export interface Order {
   id: string;
+  orderNumber?: string;
   items: CartItem[];
   customer: CustomerDetails;
+  delivery?: OrderDeliveryDetails | null;
   paymentMethod: PaymentMethod;
   subtotal: number;
   deliveryFee: number;

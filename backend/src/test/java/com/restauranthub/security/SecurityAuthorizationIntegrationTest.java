@@ -102,6 +102,7 @@ class SecurityAuthorizationIntegrationTest {
         ));
 
         testOrder = new Order();
+        testOrder.setOrderNumber("RH-20260912-SECAUTH001");
         testOrder.setUser(customerUser);
         testOrder.setStatus(OrderStatus.CONFIRMED);
         testOrder.setPaymentMethod(PaymentMethod.COD);

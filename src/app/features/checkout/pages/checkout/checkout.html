@@ -9,7 +9,7 @@
       </nav>
       <h1 class="checkout-title">Secure Checkout</h1>
       <p class="checkout-subtitle">
-        Enter your delivery address and choose a payment method to complete your feast.
+        Enter your delivery address and choose a payment method to complete your order.
       </p>
     </div>
   </header>
@@ -17,7 +17,7 @@
   <main class="checkout-content">
     @if (!isEmpty()) {
       <div class="checkout-layout">
-        <!-- Left Column: Checkout Multi-Section Form -->
+        <!-- Left Column: Delivery Details & Payment Method Form -->
         <section class="form-section" aria-labelledby="form-heading">
           <h2 id="form-heading" class="visually-hidden">Checkout Form Details</h2>
 
@@ -34,64 +34,44 @@
               </div>
             }
 
-            <!-- Step 1: Customer Contact Information -->
+            <!-- Section 1: Delivery & Contact Details -->
             <div class="form-card">
               <div class="card-header">
                 <span class="step-badge" aria-hidden="true">1</span>
                 <div>
-                  <h3 class="card-title">Contact Information</h3>
-                  <p class="card-subtitle">We'll send order updates and invoice details here.</p>
+                  <h3 class="card-title">Delivery Details</h3>
+                  <p class="card-subtitle">Where should our delivery partner bring your meal?</p>
                 </div>
               </div>
 
               <div class="form-grid">
-                <div class="form-group full-width" [class.has-error]="isFieldInvalid('fullName')">
-                  <label for="fullName" class="form-label">
+                <!-- Recipient Full Name -->
+                <div class="form-group" [class.has-error]="isFieldInvalid('recipientName')">
+                  <label for="recipientName" class="form-label">
                     Full Name <span class="required-star" aria-hidden="true">*</span>
                   </label>
                   <input
-                    id="fullName"
+                    id="recipientName"
                     type="text"
-                    formControlName="fullName"
+                    formControlName="recipientName"
                     class="form-control"
-                    [class.is-invalid]="isFieldInvalid('fullName')"
-                    placeholder="e.g. Aarav Sharma"
+                    [class.is-invalid]="isFieldInvalid('recipientName')"
+                    placeholder="e.g. Rohan Pawar"
                     autocomplete="name"
-                    [attr.aria-invalid]="isFieldInvalid('fullName')"
-                    [attr.aria-describedby]="isFieldInvalid('fullName') ? 'fullName-error' : null"
+                    [attr.aria-invalid]="isFieldInvalid('recipientName')"
+                    [attr.aria-describedby]="isFieldInvalid('recipientName') ? 'recipientName-error' : null"
                   />
-                  @if (isFieldInvalid('fullName')) {
-                    <p id="fullName-error" class="error-msg" role="alert">
-                      {{ getFieldError('fullName') }}
+                  @if (isFieldInvalid('recipientName')) {
+                    <p id="recipientName-error" class="error-msg" role="alert">
+                      {{ getFieldError('recipientName') }}
                     </p>
                   }
                 </div>
 
-                <div class="form-group" [class.has-error]="isFieldInvalid('email')">
-                  <label for="email" class="form-label">
-                    Email Address <span class="required-star" aria-hidden="true">*</span>
-                  </label>
-                  <input
-                    id="email"
-                    type="email"
-                    formControlName="email"
-                    class="form-control"
-                    [class.is-invalid]="isFieldInvalid('email')"
-                    placeholder="e.g. aarav@example.com"
-                    autocomplete="email"
-                    [attr.aria-invalid]="isFieldInvalid('email')"
-                    [attr.aria-describedby]="isFieldInvalid('email') ? 'email-error' : null"
-                  />
-                  @if (isFieldInvalid('email')) {
-                    <p id="email-error" class="error-msg" role="alert">
-                      {{ getFieldError('email') }}
-                    </p>
-                  }
-                </div>
-
+                <!-- Phone Number -->
                 <div class="form-group" [class.has-error]="isFieldInvalid('phone')">
                   <label for="phone" class="form-label">
-                    Phone Number <span class="required-star" aria-hidden="true">*</span>
+                    Mobile Number <span class="required-star" aria-hidden="true">*</span>
                   </label>
                   <div class="input-with-prefix">
                     <span class="phone-prefix" aria-hidden="true">+91</span>
@@ -114,23 +94,11 @@
                     </p>
                   }
                 </div>
-              </div>
-            </div>
 
-            <!-- Step 2: Delivery Address -->
-            <div class="form-card">
-              <div class="card-header">
-                <span class="step-badge" aria-hidden="true">2</span>
-                <div>
-                  <h3 class="card-title">Delivery Address</h3>
-                  <p class="card-subtitle">Where should our delivery partner bring your meal?</p>
-                </div>
-              </div>
-
-              <div class="form-grid">
+                <!-- Address Line 1 -->
                 <div class="form-group full-width" [class.has-error]="isFieldInvalid('addressLine1')">
                   <label for="addressLine1" class="form-label">
-                    Flat / House No., Building Name, Street <span class="required-star" aria-hidden="true">*</span>
+                    Address Line 1 (Flat / House No., Building, Street) <span class="required-star" aria-hidden="true">*</span>
                   </label>
                   <input
                     id="addressLine1"
@@ -138,7 +106,7 @@
                     formControlName="addressLine1"
                     class="form-control"
                     [class.is-invalid]="isFieldInvalid('addressLine1')"
-                    placeholder="e.g. Flat 402, Sunshine Apartments, MG Road"
+                    placeholder="e.g. Flat 402, Sunshine Apartments, Main Road"
                     autocomplete="street-address"
                     [attr.aria-invalid]="isFieldInvalid('addressLine1')"
                     [attr.aria-describedby]="isFieldInvalid('addressLine1') ? 'addressLine1-error' : null"
@@ -150,19 +118,35 @@
                   }
                 </div>
 
-                <div class="form-group full-width">
+                <!-- Address Line 2 (Optional) -->
+                <div class="form-group">
                   <label for="addressLine2" class="form-label">
-                    Landmark / Area <span class="optional-tag">(Optional)</span>
+                    Address Line 2 <span class="optional-tag">(Optional)</span>
                   </label>
                   <input
                     id="addressLine2"
                     type="text"
                     formControlName="addressLine2"
                     class="form-control"
-                    placeholder="e.g. Near City Center Mall, Indiranagar"
+                    placeholder="e.g. Near Bus Stand, Block B"
                   />
                 </div>
 
+                <!-- Landmark (Optional) -->
+                <div class="form-group">
+                  <label for="landmark" class="form-label">
+                    Landmark <span class="optional-tag">(Optional)</span>
+                  </label>
+                  <input
+                    id="landmark"
+                    type="text"
+                    formControlName="landmark"
+                    class="form-control"
+                    placeholder="e.g. Opposite State Bank of India"
+                  />
+                </div>
+
+                <!-- City -->
                 <div class="form-group" [class.has-error]="isFieldInvalid('city')">
                   <label for="city" class="form-label">
                     City <span class="required-star" aria-hidden="true">*</span>
@@ -173,7 +157,7 @@
                     formControlName="city"
                     class="form-control"
                     [class.is-invalid]="isFieldInvalid('city')"
-                    placeholder="e.g. Bengaluru"
+                    placeholder="e.g. Kolhapur"
                     autocomplete="address-level2"
                     [attr.aria-invalid]="isFieldInvalid('city')"
                     [attr.aria-describedby]="isFieldInvalid('city') ? 'city-error' : null"
@@ -185,6 +169,7 @@
                   }
                 </div>
 
+                <!-- State -->
                 <div class="form-group" [class.has-error]="isFieldInvalid('state')">
                   <label for="state" class="form-label">
                     State <span class="required-star" aria-hidden="true">*</span>
@@ -195,7 +180,7 @@
                     formControlName="state"
                     class="form-control"
                     [class.is-invalid]="isFieldInvalid('state')"
-                    placeholder="e.g. Karnataka"
+                    placeholder="e.g. Maharashtra"
                     autocomplete="address-level1"
                     [attr.aria-invalid]="isFieldInvalid('state')"
                     [attr.aria-describedby]="isFieldInvalid('state') ? 'state-error' : null"
@@ -207,29 +192,31 @@
                   }
                 </div>
 
-                <div class="form-group" [class.has-error]="isFieldInvalid('postalCode')">
-                  <label for="postalCode" class="form-label">
+                <!-- PIN Code -->
+                <div class="form-group" [class.has-error]="isFieldInvalid('pincode')">
+                  <label for="pincode" class="form-label">
                     PIN Code <span class="required-star" aria-hidden="true">*</span>
                   </label>
                   <input
-                    id="postalCode"
+                    id="pincode"
                     type="text"
-                    formControlName="postalCode"
+                    formControlName="pincode"
                     class="form-control"
-                    [class.is-invalid]="isFieldInvalid('postalCode')"
-                    placeholder="560038"
+                    [class.is-invalid]="isFieldInvalid('pincode')"
+                    placeholder="416001"
                     maxlength="6"
                     autocomplete="postal-code"
-                    [attr.aria-invalid]="isFieldInvalid('postalCode')"
-                    [attr.aria-describedby]="isFieldInvalid('postalCode') ? 'postalCode-error' : null"
+                    [attr.aria-invalid]="isFieldInvalid('pincode')"
+                    [attr.aria-describedby]="isFieldInvalid('pincode') ? 'pincode-error' : null"
                   />
-                  @if (isFieldInvalid('postalCode')) {
-                    <p id="postalCode-error" class="error-msg" role="alert">
-                      {{ getFieldError('postalCode') }}
+                  @if (isFieldInvalid('pincode')) {
+                    <p id="pincode-error" class="error-msg" role="alert">
+                      {{ getFieldError('pincode') }}
                     </p>
                   }
                 </div>
 
+                <!-- Delivery Instructions (Optional) -->
                 <div class="form-group full-width">
                   <label for="deliveryInstructions" class="form-label">
                     Delivery Instructions <span class="optional-tag">(Optional)</span>
@@ -239,16 +226,16 @@
                     formControlName="deliveryInstructions"
                     class="form-control textarea-control"
                     rows="2"
-                    placeholder="e.g. Leave package at door, ring bell twice, call upon arrival"
+                    placeholder="e.g. Call before arriving, leave package with security guard"
                   ></textarea>
                 </div>
               </div>
             </div>
 
-            <!-- Step 3: Payment Method -->
+            <!-- Section 2: Payment Method -->
             <div class="form-card">
               <div class="card-header">
-                <span class="step-badge" aria-hidden="true">3</span>
+                <span class="step-badge" aria-hidden="true">2</span>
                 <div>
                   <h3 class="card-title">Payment Method</h3>
                   <p class="card-subtitle">Choose how you want to pay for this order.</p>
@@ -310,12 +297,12 @@
               }
             </div>
 
-            <!-- Mobile Place Order button anchor for easy access -->
+            <!-- Mobile Place Order button anchor for responsive layout -->
             <div class="mobile-action-bar">
               <button
                 type="submit"
                 class="place-order-btn"
-                [disabled]="isSubmitting() || selectedPaymentMethod() !== 'cod' || !isAcceptingOrders()"
+                [disabled]="checkoutForm.invalid || isSubmitting() || selectedPaymentMethod() !== 'cod' || !isAcceptingOrders()"
               >
                 @if (isSubmitting()) {
                   <span class="btn-spinner" aria-hidden="true"></span>
@@ -328,7 +315,7 @@
           </form>
         </section>
 
-        <!-- Right Column: Sticky Order Summary & Disclaimers -->
+        <!-- Right Column: Sticky Order Summary -->
         <aside class="summary-aside" aria-labelledby="summary-title">
           <div class="summary-card">
             <div class="summary-header">
@@ -403,7 +390,7 @@
               <button
                 type="button"
                 class="place-order-btn"
-                [disabled]="isSubmitting() || selectedPaymentMethod() !== 'cod' || !isAcceptingOrders()"
+                [disabled]="checkoutForm.invalid || isSubmitting() || selectedPaymentMethod() !== 'cod' || !isAcceptingOrders()"
                 (click)="onSubmit()"
               >
                 @if (isSubmitting()) {

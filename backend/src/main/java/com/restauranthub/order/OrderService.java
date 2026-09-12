@@ -4,6 +4,7 @@ import com.restauranthub.food.Food;
 import com.restauranthub.food.FoodRepository;
 import com.restauranthub.food.exception.FoodNotFoundException;
 import com.restauranthub.order.dto.CreateOrderRequest;
+import com.restauranthub.order.dto.OrderDeliveryRequest;
 import com.restauranthub.order.dto.OrderItemRequest;
 import com.restauranthub.order.dto.OrderResponse;
 import com.restauranthub.order.exception.FoodUnavailableException;
@@ -55,6 +56,9 @@ public class OrderService {
         this.settingsService = settingsService;
     }
 
+    private static final java.security.SecureRandom SECURE_RANDOM = new java.security.SecureRandom();
+    private static final String ORDER_NUMBER_CHARS = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+
     /**
      * Creates a new customer order with server-calculated financial totals and snapshots.
      *
@@ -75,11 +79,16 @@ public class OrderService {
             throw new IllegalArgumentException("Order must contain at least one item.");
         }
 
-        if (request.paymentMethod() == null) {
-            throw new IllegalArgumentException("Payment method is required.");
+        OrderDeliveryRequest delivery = request.delivery();
+        if (delivery == null) {
+            throw new IllegalArgumentException("Delivery details are required.");
         }
 
-        if (request.paymentMethod() != PaymentMethod.COD) {
+        PaymentMethod paymentMethod = request.paymentMethod();
+        if (paymentMethod == null) {
+            throw new IllegalArgumentException("Payment method is required.");
+        }
+        if (paymentMethod != PaymentMethod.COD) {
             throw new com.restauranthub.order.exception.UnsupportedPaymentMethodException(
                     "Online payment is not available yet. Please choose Cash on Delivery."
             );
@@ -87,18 +96,27 @@ public class OrderService {
 
         BigDecimal subtotal = BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);
         Order order = new Order();
+        order.setOrderNumber(generateUniqueOrderNumber());
         order.setUser(user);
         order.setStatus(OrderStatus.CONFIRMED);
-        order.setPaymentMethod(request.paymentMethod());
-        order.setCustomerName(request.customerName().trim());
-        order.setCustomerEmail(request.customerEmail().trim().toLowerCase());
-        order.setCustomerPhone(request.customerPhone().trim());
-        order.setAddressLine1(request.addressLine1().trim());
-        order.setAddressLine2(request.addressLine2() != null ? request.addressLine2().trim() : null);
-        order.setCity(request.city().trim());
-        order.setState(request.state().trim());
-        order.setPostalCode(request.postalCode().trim());
-        order.setDeliveryInstructions(request.deliveryInstructions() != null ? request.deliveryInstructions().trim() : null);
+        order.setPaymentMethod(paymentMethod);
+
+        // Immutable delivery snapshot
+        order.setRecipientName(delivery.recipientName());
+        order.setRecipientPhone(delivery.phone());
+        order.setAddressLine1(delivery.addressLine1());
+        order.setAddressLine2(delivery.addressLine2());
+        order.setLandmark(delivery.landmark());
+        order.setCity(delivery.city());
+        order.setState(delivery.state());
+        order.setPincode(delivery.pincode());
+        order.setDeliveryInstructions(delivery.deliveryInstructions());
+
+        // Legacy columns populated for backward compatibility with older database viewers
+        order.setCustomerName(user.getFullName());
+        order.setCustomerEmail(user.getEmail());
+        order.setCustomerPhone(user.getPhone() != null ? user.getPhone() : delivery.phone());
+        order.setPostalCode(delivery.pincode());
 
         int estimatedDeliveryMinutes = settings.getEstimatedDeliveryMinutes() != null
                 ? settings.getEstimatedDeliveryMinutes()
@@ -212,6 +230,25 @@ public class OrderService {
     public BigDecimal calculateDeliveryFee(BigDecimal subtotal) {
         RestaurantSettings settings = settingsService != null ? settingsService.getActiveSettings() : null;
         return calculateDeliveryFee(subtotal, settings);
+    }
+
+    public String generateUniqueOrderNumber() {
+        String datePart = java.time.LocalDate.now().format(java.time.format.DateTimeFormatter.BASIC_ISO_DATE);
+        String orderNumber;
+        int attempts = 0;
+        do {
+            StringBuilder sb = new StringBuilder(10);
+            for (int i = 0; i < 10; i++) {
+                int index = SECURE_RANDOM.nextInt(ORDER_NUMBER_CHARS.length());
+                sb.append(ORDER_NUMBER_CHARS.charAt(index));
+            }
+            orderNumber = "RH-" + datePart + "-" + sb.toString();
+            attempts++;
+            if (attempts > 20) {
+                throw new IllegalStateException("Failed to generate a unique order number after multiple attempts.");
+            }
+        } while (orderRepository.existsByOrderNumber(orderNumber));
+        return orderNumber;
     }
 
     private User resolveAuthenticatedUser(String userEmail) {
