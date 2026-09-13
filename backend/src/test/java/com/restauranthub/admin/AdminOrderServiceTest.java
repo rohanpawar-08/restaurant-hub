@@ -16,6 +16,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -31,6 +32,12 @@ class AdminOrderServiceTest {
 
     @Mock
     private OrderRepository orderRepository;
+
+    @Spy
+    private com.restauranthub.order.OrderStatusManager orderStatusManager = new com.restauranthub.order.OrderStatusManager();
+
+    @Mock
+    private com.restauranthub.user.UserRepository userRepository;
 
     @InjectMocks
     private AdminOrderService adminOrderService;
@@ -240,5 +247,73 @@ class AdminOrderServiceTest {
     @DisplayName("Should throw IllegalArgumentException when target status is null")
     void shouldThrowWhenTargetStatusIsNull() {
         assertThrows(IllegalArgumentException.class, () -> adminOrderService.updateOrderStatus(100L, null));
+    }
+
+    @Test
+    @DisplayName("Admin status transition populates timestamp and records history")
+    void shouldPopulateTimestampsAndRecordHistoryOnTransitions() {
+        testOrder.setStatus(OrderStatus.CONFIRMED);
+        when(orderRepository.findWithItemsById(100L)).thenReturn(Optional.of(testOrder));
+        when(orderRepository.save(any(Order.class))).thenAnswer(i -> i.getArgument(0));
+
+        // CONFIRMED -> PREPARING
+        adminOrderService.updateOrderStatus(100L, OrderStatus.PREPARING, null, "admin@example.com");
+        assertNotNull(testOrder.getPreparingAt());
+        assertEquals(1, testOrder.getStatusHistory().size());
+        assertEquals(OrderStatus.CONFIRMED, testOrder.getStatusHistory().get(0).getFromStatus());
+        assertEquals(OrderStatus.PREPARING, testOrder.getStatusHistory().get(0).getToStatus());
+
+        // PREPARING -> READY
+        adminOrderService.updateOrderStatus(100L, OrderStatus.READY, null, "admin@example.com");
+        assertNotNull(testOrder.getReadyAt());
+        assertEquals(2, testOrder.getStatusHistory().size());
+
+        // READY -> OUT_FOR_DELIVERY
+        adminOrderService.updateOrderStatus(100L, OrderStatus.OUT_FOR_DELIVERY, null, "admin@example.com");
+        assertNotNull(testOrder.getOutForDeliveryAt());
+        assertEquals(3, testOrder.getStatusHistory().size());
+
+        // OUT_FOR_DELIVERY -> DELIVERED
+        adminOrderService.updateOrderStatus(100L, OrderStatus.DELIVERED, null, "admin@example.com");
+        assertNotNull(testOrder.getDeliveredAt());
+        assertEquals(4, testOrder.getStatusHistory().size());
+    }
+
+    @Test
+    @DisplayName("Admin can cancel order with required reason")
+    void shouldAllowAdminCancellationWithReason() {
+        testOrder.setStatus(OrderStatus.CONFIRMED);
+        when(orderRepository.findWithItemsById(100L)).thenReturn(Optional.of(testOrder));
+        when(orderRepository.save(any(Order.class))).thenAnswer(i -> i.getArgument(0));
+
+        OrderResponse res = adminOrderService.cancelOrder(100L, "Out of ingredients", "admin@example.com");
+
+        assertEquals(OrderStatus.CANCELLED, res.status());
+        assertEquals("Out of ingredients", testOrder.getCancellationReason());
+        assertEquals("ADMIN", testOrder.getCancelledByRole());
+        assertNotNull(testOrder.getCancelledAt());
+        assertEquals(1, testOrder.getStatusHistory().size());
+        assertEquals("ADMIN", testOrder.getStatusHistory().get(0).getChangedByRole());
+    }
+
+    @Test
+    @DisplayName("Admin cancellation requires a non-blank reason")
+    void shouldRejectAdminCancellationWithBlankReason() {
+        assertThrows(IllegalArgumentException.class, () ->
+                adminOrderService.cancelOrder(100L, "  ", "admin@example.com")
+        );
+    }
+
+    @Test
+    @DisplayName("Admin can update operational note on order")
+    void shouldUpdateAdminNote() {
+        when(orderRepository.findWithItemsById(100L)).thenReturn(Optional.of(testOrder));
+        when(orderRepository.save(any(Order.class))).thenAnswer(i -> i.getArgument(0));
+
+        OrderResponse res = adminOrderService.updateAdminNote(100L, "Customer requested extra cutlery");
+
+        assertEquals("Customer requested extra cutlery", res.adminNote());
+        assertEquals("Customer requested extra cutlery", testOrder.getAdminNote());
+        verify(orderRepository).save(testOrder);
     }
 }

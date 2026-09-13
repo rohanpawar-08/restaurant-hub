@@ -17,6 +17,7 @@ export interface DashboardSummaryApiResponse {
  */
 export interface UpdateOrderStatusApiRequest {
   status: 'CONFIRMED' | 'PREPARING' | 'READY' | 'OUT_FOR_DELIVERY' | 'DELIVERED' | 'CANCELLED';
+  reason?: string;
 }
 
 /**

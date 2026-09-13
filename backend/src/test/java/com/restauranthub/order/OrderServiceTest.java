@@ -15,12 +15,15 @@ import com.restauranthub.user.UserRole;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.Optional;
+import com.restauranthub.order.dto.OrderStatusHistoryResponse;
+import com.restauranthub.order.exception.OrderCancellationNotAllowedException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.authentication.BadCredentialsException;
 
@@ -46,6 +49,9 @@ class OrderServiceTest {
 
     @Mock
     private com.restauranthub.settings.RestaurantSettingsService settingsService;
+
+    @Spy
+    private OrderStatusManager orderStatusManager = new OrderStatusManager();
 
     @InjectMocks
     private OrderService orderService;
@@ -751,5 +757,126 @@ class OrderServiceTest {
         assertThrows(IllegalArgumentException.class, () ->
                 orderService.createOrder(request, "rohan@example.com")
         );
+    }
+
+    @Test
+    @DisplayName("Creating order creates initial CONFIRMED status history and sets confirmedAt")
+    void shouldCreateConfirmedStatusHistoryOnOrderCreation() {
+        when(userRepository.findByEmailIgnoreCase("rohan@example.com")).thenReturn(Optional.of(testUser));
+        when(foodRepository.findById(100L)).thenReturn(Optional.of(testFood1));
+
+        Order[] capturedOrder = new Order[1];
+        when(orderRepository.save(any(Order.class))).thenAnswer(invocation -> {
+            capturedOrder[0] = invocation.getArgument(0);
+            capturedOrder[0].setId(1000L);
+            return capturedOrder[0];
+        });
+
+        com.restauranthub.order.dto.OrderDeliveryRequest delivery = new com.restauranthub.order.dto.OrderDeliveryRequest(
+                "Rohan Pawar", "9876543210", "123 MG Road", null, null, "Mumbai", "Maharashtra", "400001", null
+        );
+        CreateOrderRequest request = new CreateOrderRequest(
+                List.of(new OrderItemRequest(100L, 1)),
+                delivery,
+                PaymentMethod.COD
+        );
+
+        OrderResponse response = orderService.createOrder(request, "rohan@example.com");
+
+        assertNotNull(response);
+        assertNotNull(capturedOrder[0]);
+        assertNotNull(capturedOrder[0].getConfirmedAt());
+        assertEquals(1, capturedOrder[0].getStatusHistory().size());
+        OrderStatusHistory history = capturedOrder[0].getStatusHistory().get(0);
+        org.junit.jupiter.api.Assertions.assertNull(history.getFromStatus());
+        assertEquals(OrderStatus.CONFIRMED, history.getToStatus());
+        assertEquals("CUSTOMER", history.getChangedByRole());
+        assertEquals(testUser.getId(), history.getChangedBy().getId());
+    }
+
+    @Test
+    @DisplayName("Customer can cancel own CONFIRMED order with reason")
+    void shouldAllowCustomerToCancelConfirmedOrder() {
+        Order order = new Order();
+        order.setId(500L);
+        order.setUser(testUser);
+        order.setStatus(OrderStatus.CONFIRMED);
+
+        when(userRepository.findByEmailIgnoreCase("rohan@example.com")).thenReturn(Optional.of(testUser));
+        when(orderRepository.findByIdAndUserId(500L, testUser.getId())).thenReturn(Optional.of(order));
+        when(orderRepository.save(any(Order.class))).thenAnswer(i -> i.getArgument(0));
+
+        OrderResponse cancelled = orderService.cancelOrder(500L, "Ordered by mistake", "rohan@example.com");
+
+        assertEquals(OrderStatus.CANCELLED, cancelled.status());
+        assertEquals("Ordered by mistake", order.getCancellationReason());
+        assertEquals("CUSTOMER", order.getCancelledByRole());
+        assertEquals(testUser.getId(), order.getCancelledByUserId());
+        assertNotNull(order.getCancelledAt());
+        assertEquals(1, order.getStatusHistory().size());
+        OrderStatusHistory history = order.getStatusHistory().get(0);
+        assertEquals(OrderStatus.CONFIRMED, history.getFromStatus());
+        assertEquals(OrderStatus.CANCELLED, history.getToStatus());
+        assertEquals("CUSTOMER", history.getChangedByRole());
+    }
+
+    @Test
+    @DisplayName("Customer cannot cancel PREPARING order")
+    void shouldRejectCustomerCancellationWhenPreparing() {
+        Order order = new Order();
+        order.setId(500L);
+        order.setUser(testUser);
+        order.setStatus(OrderStatus.PREPARING);
+
+        when(userRepository.findByEmailIgnoreCase("rohan@example.com")).thenReturn(Optional.of(testUser));
+        when(orderRepository.findByIdAndUserId(500L, testUser.getId())).thenReturn(Optional.of(order));
+
+        assertThrows(OrderCancellationNotAllowedException.class, () ->
+                orderService.cancelOrder(500L, "Too late", "rohan@example.com")
+        );
+        verify(orderRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("Customer cannot cancel another user's order")
+    void shouldRejectCustomerCancellingAnotherUsersOrder() {
+        when(userRepository.findByEmailIgnoreCase("rohan@example.com")).thenReturn(Optional.of(testUser));
+        when(orderRepository.findByIdAndUserId(500L, testUser.getId())).thenReturn(Optional.empty());
+
+        assertThrows(OrderNotFoundException.class, () ->
+                orderService.cancelOrder(500L, "Mistake", "rohan@example.com")
+        );
+        verify(orderRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("Customer cancellation requires a non-blank reason")
+    void shouldRejectCustomerCancellationWithBlankReason() {
+        assertThrows(IllegalArgumentException.class, () ->
+                orderService.cancelOrder(500L, "   ", "rohan@example.com")
+        );
+        assertThrows(IllegalArgumentException.class, () ->
+                orderService.cancelOrder(500L, null, "rohan@example.com")
+        );
+    }
+
+    @Test
+    @DisplayName("Customer can retrieve status history for own order")
+    void shouldRetrieveStatusHistoryForOwnOrder() {
+        Order order = new Order();
+        order.setId(500L);
+        order.setUser(testUser);
+        order.setStatus(OrderStatus.CONFIRMED);
+
+        OrderStatusHistory h = new OrderStatusHistory(order, null, OrderStatus.CONFIRMED, testUser, "CUSTOMER", "Order placed");
+        order.getStatusHistory().add(h);
+
+        when(userRepository.findByEmailIgnoreCase("rohan@example.com")).thenReturn(Optional.of(testUser));
+        when(orderRepository.findByIdAndUserId(500L, testUser.getId())).thenReturn(Optional.of(order));
+
+        List<OrderStatusHistoryResponse> historyList = orderService.getOrderStatusHistory(500L, "rohan@example.com");
+
+        assertEquals(1, historyList.size());
+        assertEquals(OrderStatus.CONFIRMED, historyList.get(0).toStatus());
     }
 }

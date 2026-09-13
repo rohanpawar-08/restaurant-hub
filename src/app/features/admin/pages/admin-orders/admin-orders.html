@@ -30,6 +30,7 @@
     <div class="error-alert" role="alert">
       <span class="error-icon" aria-hidden="true">⚠️</span>
       <span class="error-message">{{ actionError() }}</span>
+      <button type="button" class="btn-alert-refresh" (click)="loadOrders()">Refresh</button>
     </div>
   }
 
@@ -72,6 +73,64 @@
                 {{ order.status | uppercase }}
               </span>
             </div>
+          </div>
+
+          <!-- Operational Status Timeline -->
+          <div class="admin-timeline">
+            <div class="timeline-row">
+              <span class="timeline-point" [class.reached]="true">
+                <span class="dot">✓</span> Confirmed
+                <span class="time">{{ (order.confirmedAt || order.createdAt) | date:'shortTime' }}</span>
+              </span>
+
+              @if (order.status === 'cancelled') {
+                <span class="timeline-point cancelled-point reached">
+                  <span class="dot">✕</span> Cancelled
+                  @if (order.cancelledAt) {
+                    <span class="time">{{ order.cancelledAt | date:'shortTime' }}</span>
+                  }
+                </span>
+              } @else {
+                <span class="timeline-point" [class.reached]="['preparing', 'ready', 'out_for_delivery', 'delivered'].includes(order.status)">
+                  <span class="dot">{{ ['preparing', 'ready', 'out_for_delivery', 'delivered'].includes(order.status) ? '✓' : '○' }}</span>
+                  Preparing
+                  @if (order.preparingAt) {
+                    <span class="time">{{ order.preparingAt | date:'shortTime' }}</span>
+                  }
+                </span>
+
+                <span class="timeline-point" [class.reached]="['ready', 'out_for_delivery', 'delivered'].includes(order.status)">
+                  <span class="dot">{{ ['ready', 'out_for_delivery', 'delivered'].includes(order.status) ? '✓' : '○' }}</span>
+                  Ready
+                  @if (order.readyAt) {
+                    <span class="time">{{ order.readyAt | date:'shortTime' }}</span>
+                  }
+                </span>
+
+                <span class="timeline-point" [class.reached]="['out_for_delivery', 'delivered'].includes(order.status)">
+                  <span class="dot">{{ ['out_for_delivery', 'delivered'].includes(order.status) ? '✓' : '○' }}</span>
+                  Out for Delivery
+                  @if (order.outForDeliveryAt) {
+                    <span class="time">{{ order.outForDeliveryAt | date:'shortTime' }}</span>
+                  }
+                </span>
+
+                <span class="timeline-point" [class.reached]="order.status === 'delivered'">
+                  <span class="dot">{{ order.status === 'delivered' ? '✓' : '○' }}</span>
+                  Delivered
+                  @if (order.deliveredAt) {
+                    <span class="time">{{ order.deliveredAt | date:'shortTime' }}</span>
+                  }
+                </span>
+              }
+            </div>
+
+            @if (order.status === 'cancelled' && order.cancellationReason) {
+              <div class="cancellation-info-box">
+                <span class="cancel-tag">Cancelled by {{ order.cancelledByRole || 'STAFF' }}</span>
+                <span class="cancel-reason"><strong>Reason:</strong> {{ order.cancellationReason }}</span>
+              </div>
+            }
           </div>
 
           <!-- Card Body Details -->
@@ -157,6 +216,45 @@
             </div>
           </div>
 
+          <!-- Internal Staff Admin Note Section -->
+          <div class="admin-note-container">
+            <div class="note-header">
+              <span class="note-badge">Staff Note</span>
+              @if (editingNoteOrderId() !== order.id) {
+                <button type="button" class="btn-note-edit" (click)="openEditNote(order)">
+                  {{ order.adminNote ? '✏️ Edit Note' : '➕ Add Note' }}
+                </button>
+              }
+            </div>
+
+            @if (editingNoteOrderId() === order.id) {
+              <div class="note-edit-box">
+                <textarea
+                  class="note-textarea"
+                  rows="2"
+                  placeholder="Internal kitchen/delivery note (visible to staff only)..."
+                  [ngModel]="adminNoteText()"
+                  (ngModelChange)="adminNoteText.set($event)"
+                  [disabled]="isSavingNote()"
+                  maxlength="1000"
+                ></textarea>
+                @if (adminNoteError()) {
+                  <span class="note-error">{{ adminNoteError() }}</span>
+                }
+                <div class="note-edit-actions">
+                  <button type="button" class="btn-sm btn-cancel-edit" (click)="closeEditNote()" [disabled]="isSavingNote()">Cancel</button>
+                  <button type="button" class="btn-sm btn-save-edit" (click)="saveAdminNote(order.id)" [disabled]="isSavingNote()">
+                    {{ isSavingNote() ? 'Saving...' : 'Save Note' }}
+                  </button>
+                </div>
+              </div>
+            } @else if (order.adminNote) {
+              <p class="admin-note-content">"{{ order.adminNote }}"</p>
+            } @else {
+              <p class="admin-note-empty">No internal staff notes.</p>
+            }
+          </div>
+
           <!-- Card Actions / Status Transitions -->
           <div class="card-actions">
             <div class="actions-label">Next Action:</div>
@@ -175,7 +273,7 @@
                   type="button"
                   class="btn-action btn-cancel"
                   [disabled]="updatingOrderId() === order.id"
-                  (click)="updateStatus(order.id, 'cancelled')"
+                  (click)="openCancelModal(order.id)"
                 >
                   ❌ Cancel Order
                 </button>
@@ -192,7 +290,7 @@
                   type="button"
                   class="btn-action btn-cancel"
                   [disabled]="updatingOrderId() === order.id"
-                  (click)="updateStatus(order.id, 'cancelled')"
+                  (click)="openCancelModal(order.id)"
                 >
                   ❌ Cancel Order
                 </button>
@@ -230,6 +328,52 @@
           </div>
         </div>
       }
+    </div>
+  }
+
+  <!-- Admin Cancellation Modal Flow -->
+  @if (cancellingOrderId()) {
+    <div class="admin-modal-backdrop" (click)="closeCancelModal()">
+      <div class="admin-modal-dialog" (click)="$event.stopPropagation()" role="dialog" aria-modal="true">
+        <div class="admin-modal-header">
+          <h3 class="modal-title">Cancel Order #{{ cancellingOrderId() }}</h3>
+          <button type="button" class="modal-close" (click)="closeCancelModal()" [disabled]="isSubmittingCancel()">✕</button>
+        </div>
+
+        <div class="admin-modal-body">
+          <p class="modal-prompt">Please specify a mandatory administrative reason for cancelling this order:</p>
+          <div class="form-group">
+            <textarea
+              class="form-control"
+              rows="3"
+              placeholder="e.g. Kitchen ingredients exhausted, unable to contact customer, duplicate order..."
+              [ngModel]="adminCancelReason()"
+              (ngModelChange)="adminCancelReason.set($event)"
+              [disabled]="isSubmittingCancel()"
+              maxlength="500"
+            ></textarea>
+            <span class="hint">Minimum 3 characters required.</span>
+          </div>
+
+          @if (adminCancelError()) {
+            <div class="modal-error" role="alert">
+              ⚠️ {{ adminCancelError() }}
+            </div>
+          }
+        </div>
+
+        <div class="admin-modal-footer">
+          <button type="button" class="btn btn-secondary" (click)="closeCancelModal()" [disabled]="isSubmittingCancel()">Keep Order</button>
+          <button
+            type="button"
+            class="btn btn-danger"
+            (click)="submitAdminCancel()"
+            [disabled]="isSubmittingCancel() || adminCancelReason().trim().length < 3"
+          >
+            {{ isSubmittingCancel() ? 'Cancelling...' : 'Confirm Cancellation' }}
+          </button>
+        </div>
+      </div>
     </div>
   }
 </div>

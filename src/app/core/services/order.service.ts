@@ -107,6 +107,44 @@ export class OrderService {
   }
 
   /**
+   * Cancel an eligible order via POST /api/v1/orders/{id}/cancel.
+   * Only allowed while order status is CONFIRMED.
+   */
+  cancelOrder(id: string | number, reason: string): Observable<Order> {
+    this.isLoadingState.set(true);
+    this.errorState.set(null);
+
+    return this.http
+      .post<OrderApiResponse>(
+        `${this.baseUrl}/${id}/cancel`,
+        { reason },
+        { withCredentials: true }
+      )
+      .pipe(
+        map((response) => mapOrderApiResponseToOrder(response)),
+        tap((updatedOrder) => {
+          if (this.latestOrderState()?.id === String(id)) {
+            this.latestOrderState.set(updatedOrder);
+          }
+          this.orderHistoryState.update((history) =>
+            history.map((o) => (o.id === String(id) ? updatedOrder : o))
+          );
+          this.isLoadingState.set(false);
+        }),
+        catchError((err: HttpErrorResponse) => {
+          this.isLoadingState.set(false);
+          const message =
+            err.error?.message ||
+            (err.status === 409
+              ? 'This order cannot be cancelled as preparation has already started.'
+              : 'Failed to cancel order.');
+          this.errorState.set(message);
+          return throwError(() => new Error(message));
+        })
+      );
+  }
+
+  /**
    * Retrieve current latest order value.
    */
   getLatestOrder(): Order | null {

@@ -112,12 +112,13 @@ export class AdminService {
   /**
    * Advances or updates order status according to domain transition rules.
    */
-  updateOrderStatus(orderId: string | number, newStatus: OrderStatus): Observable<Order> {
+  updateOrderStatus(orderId: string | number, newStatus: OrderStatus, reason?: string): Observable<Order> {
     this.isLoadingState.set(true);
     this.errorState.set(null);
 
     const payload: UpdateOrderStatusApiRequest = {
       status: newStatus.toUpperCase() as UpdateOrderStatusApiRequest['status'],
+      reason: reason?.trim() || undefined,
     };
 
     return this.http
@@ -137,8 +138,72 @@ export class AdminService {
           const message =
             error.error?.message ||
             (error.status === 409
-              ? `Cannot change order status to '${newStatus}'.`
+              ? `Cannot change order status to '${newStatus}'. Refresh and verify current status.`
               : 'Failed to update order status.');
+          this.errorState.set(message);
+          return throwError(() => new Error(message));
+        })
+      );
+  }
+
+  /**
+   * Dedicated administrative cancellation method with mandatory reason.
+   */
+  cancelOrder(orderId: string | number, reason: string): Observable<Order> {
+    this.isLoadingState.set(true);
+    this.errorState.set(null);
+
+    return this.http
+      .post<OrderApiResponse>(
+        `${this.baseUrl}/orders/${orderId}/cancel`,
+        { reason },
+        { withCredentials: true }
+      )
+      .pipe(
+        map((dto) => mapOrderApiResponseToOrder(dto)),
+        tap((updatedOrder) => {
+          this.adminOrdersState.update((orders) =>
+            orders.map((o) => (o.id === updatedOrder.id ? updatedOrder : o))
+          );
+          this.isLoadingState.set(false);
+        }),
+        catchError((error: HttpErrorResponse) => {
+          this.isLoadingState.set(false);
+          const message =
+            error.error?.message ||
+            (error.status === 409
+              ? 'This order cannot be cancelled at this stage.'
+              : 'Failed to cancel order.');
+          this.errorState.set(message);
+          return throwError(() => new Error(message));
+        })
+      );
+  }
+
+  /**
+   * Updates internal operational administrative note for an order.
+   */
+  updateAdminNote(orderId: string | number, adminNote: string): Observable<Order> {
+    this.isLoadingState.set(true);
+    this.errorState.set(null);
+
+    return this.http
+      .patch<OrderApiResponse>(
+        `${this.baseUrl}/orders/${orderId}/note`,
+        { adminNote },
+        { withCredentials: true }
+      )
+      .pipe(
+        map((dto) => mapOrderApiResponseToOrder(dto)),
+        tap((updatedOrder) => {
+          this.adminOrdersState.update((orders) =>
+            orders.map((o) => (o.id === updatedOrder.id ? updatedOrder : o))
+          );
+          this.isLoadingState.set(false);
+        }),
+        catchError((error: HttpErrorResponse) => {
+          this.isLoadingState.set(false);
+          const message = error.error?.message || 'Failed to update admin note.';
           this.errorState.set(message);
           return throwError(() => new Error(message));
         })

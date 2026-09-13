@@ -233,6 +233,48 @@ public class GlobalExceptionHandler {
     }
 
     /**
+     * Handles OrderCancellationNotAllowedException when customer or staff attempts to cancel an ineligible order.
+     * Maps to HTTP 409 Conflict.
+     */
+    @ExceptionHandler(com.restauranthub.order.exception.OrderCancellationNotAllowedException.class)
+    public ResponseEntity<ErrorResponse> handleOrderCancellationNotAllowedException(
+            com.restauranthub.order.exception.OrderCancellationNotAllowedException ex,
+            HttpServletRequest request
+    ) {
+        log.warn("Order cancellation not allowed at [{}]: {}", request.getRequestURI(), ex.getMessage());
+        ErrorResponse errorResponse = ErrorResponse.of(
+                HttpStatus.CONFLICT.value(),
+                HttpStatus.CONFLICT.getReasonPhrase(),
+                ex.getMessage(),
+                request.getRequestURI()
+        );
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(errorResponse);
+    }
+
+    /**
+     * Handles OptimisticLockingFailureException when concurrent order modifications occur.
+     * Maps to HTTP 409 Conflict with user-friendly retry message.
+     */
+    @ExceptionHandler({
+            org.springframework.dao.OptimisticLockingFailureException.class,
+            org.springframework.orm.ObjectOptimisticLockingFailureException.class
+    })
+    public ResponseEntity<ErrorResponse> handleOptimisticLockingFailureException(
+            Exception ex,
+            HttpServletRequest request
+    ) {
+        String uri = request != null ? request.getRequestURI() : "";
+        log.warn("Optimistic locking conflict at [{}]: {}", uri, ex.getMessage());
+        ErrorResponse errorResponse = ErrorResponse.of(
+                HttpStatus.CONFLICT.value(),
+                HttpStatus.CONFLICT.getReasonPhrase(),
+                "This order was updated by another user. Refresh and try again.",
+                uri
+        );
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(errorResponse);
+    }
+
+    /**
      * Handles CategoryInUseException when attempting to delete a category that still contains food items.
      * Maps to HTTP 409 Conflict.
      */

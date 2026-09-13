@@ -147,4 +147,83 @@ describe('OrderCard', () => {
     const compiled = fixture.nativeElement as HTMLElement;
     expect(compiled.textContent).toContain('Delivery details unavailable for this legacy order.');
   });
+
+  it('should render timeline correctly with reached timestamps and no fake timestamps for unreached statuses', async () => {
+    const activeOrder: Order = {
+      ...mockOrder,
+      status: 'preparing',
+      confirmedAt: '2026-08-22T10:00:00.000Z',
+      preparingAt: '2026-08-22T10:15:00.000Z',
+      readyAt: null,
+      outForDeliveryAt: null,
+      deliveredAt: null,
+    };
+
+    componentRef.setInput('order', activeOrder);
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    const steps = component.timelineSteps();
+    expect(steps.find((s) => s.key === 'confirmed')?.reached).toBe(true);
+    expect(steps.find((s) => s.key === 'confirmed')?.timestamp).toBe('2026-08-22T10:00:00.000Z');
+    expect(steps.find((s) => s.key === 'preparing')?.reached).toBe(true);
+    expect(steps.find((s) => s.key === 'preparing')?.timestamp).toBe('2026-08-22T10:15:00.000Z');
+    expect(steps.find((s) => s.key === 'ready')?.reached).toBe(false);
+    expect(steps.find((s) => s.key === 'ready')?.timestamp).toBeNull();
+  });
+
+  it('should render cancellation timeline and reason for cancelled orders', async () => {
+    const cancelledOrder: Order = {
+      ...mockOrder,
+      status: 'cancelled',
+      confirmedAt: '2026-08-22T10:00:00.000Z',
+      cancelledAt: '2026-08-22T10:05:00.000Z',
+      cancellationReason: 'Ordered by mistake',
+    };
+
+    componentRef.setInput('order', cancelledOrder);
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    const compiled = fixture.nativeElement as HTMLElement;
+    expect(compiled.textContent).toContain('Cancelled');
+    expect(compiled.textContent).toContain('Ordered by mistake');
+  });
+
+  it('should show Cancel Order button only when order is CONFIRMED', async () => {
+    // Confirmed order: cancel button visible
+    componentRef.setInput('order', { ...mockOrder, status: 'confirmed' });
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(fixture.nativeElement.querySelector('.btn-cancel-trigger')).toBeTruthy();
+
+    // Preparing order: cancel button hidden
+    componentRef.setInput('order', { ...mockOrder, status: 'preparing' });
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(fixture.nativeElement.querySelector('.btn-cancel-trigger')).toBeFalsy();
+
+    // Delivered order: cancel button hidden
+    componentRef.setInput('order', { ...mockOrder, status: 'delivered' });
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(fixture.nativeElement.querySelector('.btn-cancel-trigger')).toBeFalsy();
+  });
+
+  it('should open cancellation modal and enforce reason validation', async () => {
+    componentRef.setInput('order', { ...mockOrder, status: 'confirmed' });
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    const trigger = fixture.nativeElement.querySelector('.btn-cancel-trigger') as HTMLButtonElement;
+    trigger.click();
+    fixture.detectChanges();
+
+    expect(component.showCancelModal()).toBe(true);
+
+    // Reason under 3 characters should be rejected
+    component.cancelReason.set('No');
+    component.submitCancellation();
+    expect(component.cancelError()).toContain('at least 3 characters');
+  });
 });

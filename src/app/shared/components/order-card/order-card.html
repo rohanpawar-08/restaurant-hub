@@ -18,6 +18,55 @@
         <span class="status-icon" aria-hidden="true">{{ getStatusIcon(order().status) }}</span>
         <span>{{ getStatusLabel(order().status) }}</span>
       </span>
+
+      @if (canCancel()) {
+        <button
+          type="button"
+          class="btn-cancel-trigger"
+          (click)="openCancelModal()"
+          title="Cancel this order"
+        >
+          Cancel Order
+        </button>
+      }
+    </div>
+  </div>
+
+  <!-- Visual Operational Status Timeline -->
+  <div class="order-timeline-card" [class.is-cancelled-timeline]="order().status === 'cancelled'">
+    <div class="timeline-track">
+      @for (step of timelineSteps(); track step.key; let last = $last) {
+        <div
+          class="timeline-item"
+          [class.is-reached]="step.reached"
+          [class.is-current]="step.current"
+          [class.is-cancelled-node]="step.isCancelled"
+        >
+          <div class="node-marker">
+            @if (step.isCancelled) {
+              <span class="marker-symbol">✕</span>
+            } @else if (step.reached) {
+              <span class="marker-symbol">✓</span>
+            } @else {
+              <span class="marker-symbol hollow">○</span>
+            }
+          </div>
+          <div class="node-body">
+            <span class="node-label">{{ step.label }}</span>
+            @if (step.timestamp) {
+              <time class="node-timestamp">{{ step.timestamp | date: 'h:mm a' }}</time>
+            }
+            @if (step.isCancelled && step.reason) {
+              <div class="cancellation-reason-tag">
+                <span class="reason-prefix">Reason:</span> {{ step.reason }}
+              </div>
+            }
+          </div>
+          @if (!last) {
+            <div class="timeline-connector" aria-hidden="true"></div>
+          }
+        </div>
+      }
     </div>
   </div>
 
@@ -66,13 +115,15 @@
     <div [id]="'order-details-' + order().id" class="order-details-panel">
       
       <!-- Delivery Estimate Banner if applicable -->
-      <div class="delivery-banner">
-        <div class="banner-icon" aria-hidden="true">🛵</div>
-        <div class="banner-text">
-          <strong class="banner-title">Estimated Delivery</strong>
-          <span class="banner-desc">~{{ order().estimatedDeliveryMinutes || 35 }} minutes from order confirmation</span>
+      @if (order().status !== 'cancelled' && order().status !== 'delivered') {
+        <div class="delivery-banner">
+          <div class="banner-icon" aria-hidden="true">🛵</div>
+          <div class="banner-text">
+            <strong class="banner-title">Estimated Delivery</strong>
+            <span class="banner-desc">~{{ order().estimatedDeliveryMinutes || 35 }} minutes from order confirmation</span>
+          </div>
         </div>
-      </div>
+      }
 
       <div class="details-grid">
         <!-- Delivery & Customer Information -->
@@ -196,6 +247,80 @@
               </span>
             </div>
           </div>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- Cancellation Confirmation Modal Flow -->
+  @if (showCancelModal()) {
+    <div class="modal-backdrop" (click)="closeCancelModal()">
+      <div class="modal-dialog" (click)="$event.stopPropagation()" role="dialog" aria-modal="true" aria-labelledby="cancel-modal-title">
+        <div class="modal-header">
+          <h3 id="cancel-modal-title" class="modal-title">Cancel Order</h3>
+          <button
+            type="button"
+            class="modal-close-btn"
+            (click)="closeCancelModal()"
+            [disabled]="isCancelling()"
+            aria-label="Close modal"
+          >
+            ✕
+          </button>
+        </div>
+
+        <div class="modal-body">
+          <p class="modal-subtitle">
+            Are you sure you want to cancel order <strong>{{ order().orderNumber || order().id }}</strong>?
+          </p>
+
+          <div class="form-group">
+            <label for="cancel-reason-input" class="form-label">
+              Why are you cancelling? <span class="required-star">*</span>
+            </label>
+            <textarea
+              id="cancel-reason-input"
+              class="form-control"
+              rows="3"
+              placeholder="e.g. Ordered by mistake, change of address, placed duplicate order..."
+              [ngModel]="cancelReason()"
+              (ngModelChange)="cancelReason.set($event)"
+              [disabled]="isCancelling()"
+              maxlength="500"
+            ></textarea>
+            <span class="input-hint">Minimum 3 characters required.</span>
+          </div>
+
+          @if (cancelError()) {
+            <div class="modal-error-alert" role="alert">
+              <span class="alert-icon">⚠️</span>
+              <span>{{ cancelError() }}</span>
+            </div>
+          }
+        </div>
+
+        <div class="modal-footer">
+          <button
+            type="button"
+            class="btn btn-outline"
+            (click)="closeCancelModal()"
+            [disabled]="isCancelling()"
+          >
+            Keep Order
+          </button>
+          <button
+            type="button"
+            class="btn btn-danger"
+            (click)="submitCancellation()"
+            [disabled]="isCancelling() || cancelReason().trim().length < 3"
+          >
+            @if (isCancelling()) {
+              <span class="spinner-inline" aria-hidden="true"></span>
+              <span>Cancelling...</span>
+            } @else {
+              <span>Cancel Order</span>
+            }
+          </button>
         </div>
       </div>
     </div>

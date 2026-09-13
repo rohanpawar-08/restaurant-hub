@@ -1,21 +1,47 @@
-import { Component, computed, input, signal } from '@angular/core';
+import { Component, computed, inject, input, output, signal } from '@angular/core';
 import { CurrencyPipe, DatePipe, NgClass } from '@angular/common';
+import { FormsModule } from '@angular/forms';
 import { Order, OrderStatus } from '../../models/order.model';
 import { PaymentMethod } from '../../models/checkout.model';
+import { OrderService } from '../../../core/services/order.service';
+
+export interface TimelineStep {
+  key: string;
+  label: string;
+  timestamp?: string | null;
+  reached: boolean;
+  current?: boolean;
+  isCancelled?: boolean;
+  reason?: string | null;
+}
 
 @Component({
   selector: 'app-order-card',
   standalone: true,
-  imports: [CurrencyPipe, DatePipe, NgClass],
+  imports: [CurrencyPipe, DatePipe, NgClass, FormsModule],
   templateUrl: './order-card.html',
   styleUrl: './order-card.scss',
 })
 export class OrderCard {
+  private readonly orderService = inject(OrderService);
+
   /** Required input signal with order data */
   readonly order = input.required<Order>();
 
+  /** Event emitted when this order is successfully cancelled */
+  readonly orderCancelled = output<Order>();
+
   /** Local signal controlling expanded details panel */
   readonly isExpanded = signal(false);
+
+  /** Cancellation modal signals */
+  readonly showCancelModal = signal(false);
+  readonly cancelReason = signal('');
+  readonly isCancelling = signal(false);
+  readonly cancelError = signal<string | null>(null);
+
+  /** Whether the current order is eligible for customer cancellation (only CONFIRMED) */
+  readonly canCancel = computed(() => this.order().status === 'confirmed');
 
   /** Computed total item count across all line items */
   readonly totalItemCount = computed(() =>
@@ -33,9 +59,117 @@ export class OrderCard {
       .join(', ');
   });
 
+  /**
+   * Computed visual operational timeline steps with reached timestamps.
+   * Real server timestamps are displayed for reached statuses; unreached statuses show no fake timestamps.
+   */
+  readonly timelineSteps = computed<TimelineStep[]>(() => {
+    const o = this.order();
+
+    if (o.status === 'cancelled') {
+      return [
+        {
+          key: 'confirmed',
+          label: 'Order Confirmed',
+          timestamp: o.confirmedAt || o.createdAt,
+          reached: true,
+          isCancelled: false,
+        },
+        {
+          key: 'cancelled',
+          label: 'Cancelled',
+          timestamp: o.cancelledAt,
+          reached: true,
+          isCancelled: true,
+          reason: o.cancellationReason || 'Order was cancelled.',
+        },
+      ];
+    }
+
+    return [
+      {
+        key: 'confirmed',
+        label: 'Order Confirmed',
+        timestamp: o.confirmedAt || o.createdAt,
+        reached: true,
+        current: o.status === 'confirmed',
+      },
+      {
+        key: 'preparing',
+        label: 'Preparing in Kitchen',
+        timestamp: o.preparingAt,
+        reached: ['preparing', 'ready', 'out_for_delivery', 'delivered'].includes(o.status),
+        current: o.status === 'preparing',
+      },
+      {
+        key: 'ready',
+        label: 'Ready for Pickup',
+        timestamp: o.readyAt,
+        reached: ['ready', 'out_for_delivery', 'delivered'].includes(o.status),
+        current: o.status === 'ready',
+      },
+      {
+        key: 'out_for_delivery',
+        label: 'Out for Delivery',
+        timestamp: o.outForDeliveryAt,
+        reached: ['out_for_delivery', 'delivered'].includes(o.status),
+        current: o.status === 'out_for_delivery',
+      },
+      {
+        key: 'delivered',
+        label: 'Delivered',
+        timestamp: o.deliveredAt,
+        reached: o.status === 'delivered',
+        current: o.status === 'delivered',
+      },
+    ];
+  });
+
   /** Toggle expanded state */
   toggleDetails(): void {
     this.isExpanded.update((expanded) => !expanded);
+  }
+
+  /** Open cancellation modal */
+  openCancelModal(): void {
+    if (!this.canCancel()) return;
+    this.cancelReason.set('');
+    this.cancelError.set(null);
+    this.showCancelModal.set(true);
+  }
+
+  /** Close cancellation modal */
+  closeCancelModal(): void {
+    if (this.isCancelling()) return;
+    this.showCancelModal.set(false);
+    this.cancelError.set(null);
+  }
+
+  /** Submit cancellation request to backend */
+  submitCancellation(): void {
+    const reason = this.cancelReason().trim();
+    if (reason.length < 3) {
+      this.cancelError.set('Please provide a reason with at least 3 characters.');
+      return;
+    }
+
+    this.isCancelling.set(true);
+    this.cancelError.set(null);
+
+    this.orderService.cancelOrder(this.order().id, reason).subscribe({
+      next: (cancelledOrder: Order) => {
+        this.isCancelling.set(false);
+        this.showCancelModal.set(false);
+        this.orderCancelled.emit(cancelledOrder);
+      },
+      error: (err: Error) => {
+        this.isCancelling.set(false);
+        this.cancelError.set(
+          err.message ||
+            'This order can no longer be cancelled because preparation has started.'
+        );
+      },
+    });
   }
 
   /** Human-readable status label */

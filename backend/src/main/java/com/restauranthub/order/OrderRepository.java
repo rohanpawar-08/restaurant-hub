@@ -1,5 +1,6 @@
 package com.restauranthub.order;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.data.jpa.repository.EntityGraph;
@@ -15,7 +16,7 @@ public interface OrderRepository extends JpaRepository<Order, Long> {
 
     /**
      * Retrieves all orders placed by a specific user, sorted newest first.
-     * Eagerly fetches items to eliminate N+1 query overhead during receipt rendering.
+     * Eagerly fetches items to eliminate N+1 query overhead.
      */
     @EntityGraph(attributePaths = {"items", "items.food"})
     List<Order> findByUserIdOrderByCreatedAtDesc(Long userId);
@@ -29,7 +30,6 @@ public interface OrderRepository extends JpaRepository<Order, Long> {
 
     /**
      * Admin query: Retrieves all orders restaurant-wide, sorted newest first.
-     * Eagerly fetches items to eliminate N+1 query overhead during admin dashboard rendering.
      */
     @EntityGraph(attributePaths = {"items", "items.food"})
     List<Order> findAllByOrderByCreatedAtDesc();
@@ -39,6 +39,18 @@ public interface OrderRepository extends JpaRepository<Order, Long> {
      */
     @EntityGraph(attributePaths = {"items", "items.food"})
     List<Order> findByStatusOrderByCreatedAtDesc(OrderStatus status);
+
+    /**
+     * Operational query: Retrieves orders by lifecycle status, sorted oldest first (FIFO kitchen queue).
+     */
+    @EntityGraph(attributePaths = {"items", "items.food"})
+    List<Order> findByStatusOrderByCreatedAtAsc(OrderStatus status);
+
+    /**
+     * Operational query: Retrieves orders matching any of the active statuses, sorted oldest first.
+     */
+    @EntityGraph(attributePaths = {"items", "items.food"})
+    List<Order> findByStatusInOrderByCreatedAtAsc(Collection<OrderStatus> statuses);
 
     /**
      * Admin query: Retrieves a single order by ID with eagerly loaded items.

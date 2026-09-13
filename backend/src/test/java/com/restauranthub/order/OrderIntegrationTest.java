@@ -586,4 +586,167 @@ class OrderIntegrationTest {
                 .andExpect(jsonPath("$.orderNumber").value("RH-LEGACY-TEST-99"))
                 .andExpect(jsonPath("$.delivery").doesNotExist());
     }
+
+    @Test
+    @DisplayName("Creating an order via API automatically creates initial CONFIRMED status history in database")
+    void shouldCreateInitialConfirmedStatusHistoryOnOrderCreation() throws Exception {
+        String json = String.format("""
+                {
+                    "items": [
+                        {"foodId": %d, "quantity": 1}
+                    ],
+                    "delivery": {
+                        "recipientName": "Customer One",
+                        "phone": "9900000001",
+                        "addressLine1": "123 Marine Drive",
+                        "city": "Mumbai",
+                        "state": "Maharashtra",
+                        "pincode": "400020"
+                    },
+                    "paymentMethod": "COD"
+                }
+                """, activeFood1.getId());
+
+        String responseContent = mockMvc.perform(post("/api/v1/orders")
+                        .with(user("customer1@example.com").roles("CUSTOMER"))
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(json))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.status").value("CONFIRMED"))
+                .andExpect(jsonPath("$.confirmedAt").isNotEmpty())
+                .andExpect(jsonPath("$.statusHistory", hasSize(1)))
+                .andExpect(jsonPath("$.statusHistory[0].toStatus").value("CONFIRMED"))
+                .andExpect(jsonPath("$.statusHistory[0].changedByRole").value("CUSTOMER"))
+                .andReturn().getResponse().getContentAsString();
+
+        // Verify that order details endpoint also returns the history
+        Long orderId = com.jayway.jsonpath.JsonPath.parse(responseContent).read("$.id", Long.class);
+
+        mockMvc.perform(get("/api/v1/orders/" + orderId + "/history")
+                        .with(user("customer1@example.com").roles("CUSTOMER")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(1)))
+                .andExpect(jsonPath("$[0].toStatus").value("CONFIRMED"));
+    }
+
+    @Test
+    @DisplayName("Customer can cancel own CONFIRMED order with reason and status history is recorded")
+    void shouldAllowCustomerToCancelOwnConfirmedOrder() throws Exception {
+        Order order = new Order();
+        order.setUser(customer1);
+        order.setOrderNumber("RH-CANCEL-TEST-01");
+        order.setStatus(OrderStatus.CONFIRMED);
+        order.setPaymentMethod(PaymentMethod.COD);
+        order.setSubtotal(new BigDecimal("350.00"));
+        order.setDeliveryFee(new BigDecimal("40.00"));
+        order.setTotal(new BigDecimal("390.00"));
+        Order saved = orderRepository.save(order);
+
+        String cancelJson = """
+                {
+                    "reason": "Ordered by mistake"
+                }
+                """;
+
+        mockMvc.perform(post("/api/v1/orders/" + saved.getId() + "/cancel")
+                        .with(user("customer1@example.com").roles("CUSTOMER"))
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(cancelJson))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("CANCELLED"))
+                .andExpect(jsonPath("$.cancellationReason").value("Ordered by mistake"))
+                .andExpect(jsonPath("$.cancelledByRole").value("CUSTOMER"))
+                .andExpect(jsonPath("$.cancelledAt").isNotEmpty());
+
+        // Verify history endpoint
+        mockMvc.perform(get("/api/v1/orders/" + saved.getId() + "/history")
+                        .with(user("customer1@example.com").roles("CUSTOMER")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(1)))
+                .andExpect(jsonPath("$[0].toStatus").value("CANCELLED"))
+                .andExpect(jsonPath("$[0].changedByRole").value("CUSTOMER"));
+    }
+
+    @Test
+    @DisplayName("Customer cannot cancel PREPARING order and receives 409 Conflict")
+    void shouldRejectCustomerCancellationWhenPreparingWith409() throws Exception {
+        Order order = new Order();
+        order.setUser(customer1);
+        order.setOrderNumber("RH-CANCEL-TEST-02");
+        order.setStatus(OrderStatus.PREPARING);
+        order.setPaymentMethod(PaymentMethod.COD);
+        order.setSubtotal(new BigDecimal("350.00"));
+        order.setDeliveryFee(new BigDecimal("40.00"));
+        order.setTotal(new BigDecimal("390.00"));
+        Order saved = orderRepository.save(order);
+
+        String cancelJson = """
+                {
+                    "reason": "Change of plans"
+                }
+                """;
+
+        mockMvc.perform(post("/api/v1/orders/" + saved.getId() + "/cancel")
+                        .with(user("customer1@example.com").roles("CUSTOMER"))
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(cancelJson))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.status").value(409))
+                .andExpect(jsonPath("$.message").value(org.hamcrest.Matchers.containsString("can no longer be cancelled")));
+    }
+
+    @Test
+    @DisplayName("Customer API never exposes adminNote, but Admin API does")
+    void customerApiNeverExposesAdminNote() throws Exception {
+        User admin = userRepository.findByEmailIgnoreCase("admin@example.com")
+                .orElseGet(() -> userRepository.save(new User(
+                        "Admin User",
+                        "admin@example.com",
+                        "9900000099",
+                        "hashed_pwd",
+                        UserRole.ADMIN
+                )));
+
+        Order order = new Order();
+        order.setUser(customer1);
+        order.setOrderNumber("RH-NOTE-TEST-01");
+        order.setStatus(OrderStatus.CONFIRMED);
+        order.setPaymentMethod(PaymentMethod.COD);
+        order.setSubtotal(new BigDecimal("350.00"));
+        order.setDeliveryFee(new BigDecimal("40.00"));
+        order.setTotal(new BigDecimal("390.00"));
+        order.setAdminNote("Internal staff note: VIP customer");
+        Order saved = orderRepository.save(order);
+
+        // Customer retrieval: adminNote MUST NOT be present
+        mockMvc.perform(get("/api/v1/orders/" + saved.getId())
+                        .with(user("customer1@example.com").roles("CUSTOMER")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.adminNote").doesNotExist());
+
+        // Admin retrieval: adminNote MUST be present
+        mockMvc.perform(get("/api/v1/admin/orders/" + saved.getId())
+                        .with(user("admin@example.com").roles("ADMIN")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.adminNote").value("Internal staff note: VIP customer"));
+    }
+
+    @Test
+    @DisplayName("OptimisticLockingFailureException maps to 409 Conflict")
+    void shouldMapOptimisticLockFailureToConflict() {
+        com.restauranthub.common.exception.GlobalExceptionHandler handler = new com.restauranthub.common.exception.GlobalExceptionHandler();
+        org.springframework.orm.ObjectOptimisticLockingFailureException ex =
+                new org.springframework.orm.ObjectOptimisticLockingFailureException(Order.class, 1L);
+
+        org.springframework.http.ResponseEntity<com.restauranthub.common.exception.ErrorResponse> response =
+                handler.handleOptimisticLockingFailureException(ex, null);
+
+        assertEquals(org.springframework.http.HttpStatus.CONFLICT, response.getStatusCode());
+        assertNotNull(response.getBody());
+        assertEquals(409, response.getBody().status());
+        assertEquals("This order was updated by another user. Refresh and try again.", response.getBody().message());
+    }
 }

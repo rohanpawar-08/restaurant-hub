@@ -165,8 +165,13 @@ describe('AdminOrders', () => {
     const cancelBtn = fixture.nativeElement.querySelector('.btn-cancel') as HTMLButtonElement;
     expect(cancelBtn).toBeTruthy();
     cancelBtn.click();
+    fixture.detectChanges();
 
-    expect(updateSpy).toHaveBeenCalledWith('101', 'cancelled');
+    expect(component.cancellingOrderId()).toBe('101');
+    component.adminCancelReason.set('Customer requested cancellation');
+    component.submitAdminCancel();
+
+    expect(updateSpy).toHaveBeenCalledWith('101', 'cancelled', 'Customer requested cancellation');
   });
 
   it('should display error message if status update is rejected by backend', () => {
@@ -228,5 +233,58 @@ describe('AdminOrders', () => {
     expect(compiled.textContent).toContain('Opp Metro');
     expect(compiled.textContent).toContain('Do not ring bell');
     expect(compiled.textContent).toContain('Delivery details unavailable for this legacy order.');
+  });
+
+  it('should prioritize active orders using FIFO sorting (oldest first)', () => {
+    const ordersToSort: Order[] = [
+      {
+        ...mockOrders[0],
+        id: '1',
+        status: 'confirmed',
+        createdAt: '2026-08-22T10:30:00.000Z', // Newer active
+      },
+      {
+        ...mockOrders[0],
+        id: '2',
+        status: 'preparing',
+        createdAt: '2026-08-22T10:00:00.000Z', // Older active
+      },
+      {
+        ...mockOrders[0],
+        id: '3',
+        status: 'delivered',
+        createdAt: '2026-08-22T09:00:00.000Z', // Delivered
+      },
+    ];
+
+    (adminService as any).adminOrdersState.set(ordersToSort);
+    fixture = TestBed.createComponent(AdminOrders);
+    component = fixture.componentInstance;
+    fixture.detectChanges();
+
+    const sorted = component.filteredOrders();
+    // Active orders first, oldest first: order 2 (10:00), then order 1 (10:30), then delivered order 3
+    expect(sorted[0].id).toBe('2');
+    expect(sorted[1].id).toBe('1');
+    expect(sorted[2].id).toBe('3');
+  });
+
+  it('should allow editing and saving admin operational note', () => {
+    const noteSpy = vi.spyOn(adminService, 'updateAdminNote').mockReturnValue(
+      of({ ...mockOrders[0], adminNote: 'Customer requested extra spicy curry' })
+    );
+
+    (adminService as any).adminOrdersState.set([mockOrders[0]]);
+    fixture = TestBed.createComponent(AdminOrders);
+    component = fixture.componentInstance;
+    fixture.detectChanges();
+
+    component.openEditNote(mockOrders[0]);
+    expect(component.editingNoteOrderId()).toBe(mockOrders[0].id);
+
+    component.adminNoteText.set('Customer requested extra spicy curry');
+    component.saveAdminNote(mockOrders[0].id);
+
+    expect(noteSpy).toHaveBeenCalledWith(mockOrders[0].id, 'Customer requested extra spicy curry');
   });
 });

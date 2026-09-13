@@ -7,7 +7,9 @@ import com.restauranthub.order.dto.CreateOrderRequest;
 import com.restauranthub.order.dto.OrderDeliveryRequest;
 import com.restauranthub.order.dto.OrderItemRequest;
 import com.restauranthub.order.dto.OrderResponse;
+import com.restauranthub.order.dto.OrderStatusHistoryResponse;
 import com.restauranthub.order.exception.FoodUnavailableException;
+import com.restauranthub.order.exception.OrderCancellationNotAllowedException;
 import com.restauranthub.order.exception.OrderNotFoundException;
 import com.restauranthub.order.exception.OrdersClosedException;
 import com.restauranthub.settings.RestaurantSettings;
@@ -16,6 +18,7 @@ import com.restauranthub.user.User;
 import com.restauranthub.user.UserRepository;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.time.LocalDateTime;
 import java.util.List;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.stereotype.Service;
@@ -43,17 +46,20 @@ public class OrderService {
     private final FoodRepository foodRepository;
     private final UserRepository userRepository;
     private final RestaurantSettingsService settingsService;
+    private final OrderStatusManager orderStatusManager;
 
     public OrderService(
             OrderRepository orderRepository,
             FoodRepository foodRepository,
             UserRepository userRepository,
-            RestaurantSettingsService settingsService
+            RestaurantSettingsService settingsService,
+            OrderStatusManager orderStatusManager
     ) {
         this.orderRepository = orderRepository;
         this.foodRepository = foodRepository;
         this.userRepository = userRepository;
         this.settingsService = settingsService;
+        this.orderStatusManager = orderStatusManager;
     }
 
     private static final java.security.SecureRandom SECURE_RANDOM = new java.security.SecureRandom();
@@ -162,8 +168,91 @@ public class OrderService {
         order.setDeliveryFee(deliveryFee);
         order.setTotal(total);
 
+        LocalDateTime now = LocalDateTime.now();
+        order.setConfirmedAt(now);
+        OrderStatusHistory initialHistory = new OrderStatusHistory(
+                order,
+                null,
+                OrderStatus.CONFIRMED,
+                user,
+                "CUSTOMER",
+                "Order placed successfully"
+        );
+        order.addStatusHistory(initialHistory);
+
         Order savedOrder = orderRepository.save(order);
         return OrderResponse.fromEntity(savedOrder);
+    }
+
+    /**
+     * Cancels an order belonging to the authenticated customer.
+     * Allowed only when the order is in CONFIRMED status and requires a valid non-blank reason.
+     *
+     * @param orderId   order primary key
+     * @param reason    customer-provided cancellation reason
+     * @param userEmail email of the authenticated customer
+     * @return updated OrderResponse
+     */
+    @Transactional
+    public OrderResponse cancelOrder(Long orderId, String reason, String userEmail) {
+        if (reason == null || reason.trim().length() < 3) {
+            throw new IllegalArgumentException("Cancellation reason must be at least 3 characters.");
+        }
+        if (reason.trim().length() > 500) {
+            throw new IllegalArgumentException("Cancellation reason cannot exceed 500 characters.");
+        }
+        String trimmedReason = reason.trim();
+
+        User user = resolveAuthenticatedUser(userEmail);
+        Order order = orderRepository.findByIdAndUserId(orderId, user.getId())
+                .orElseThrow(() -> new OrderNotFoundException(orderId));
+
+        OrderStatus currentStatus = order.getStatus();
+        if (currentStatus == OrderStatus.PREPARING) {
+            throw new OrderCancellationNotAllowedException("This order can no longer be cancelled because preparation has started.");
+        }
+        if (!orderStatusManager.canCustomerCancel(currentStatus)) {
+            throw new OrderCancellationNotAllowedException(
+                    String.format("Cannot cancel order in '%s' status.", currentStatus)
+            );
+        }
+
+        LocalDateTime now = LocalDateTime.now();
+        order.setStatus(OrderStatus.CANCELLED);
+        order.setCancellationReason(trimmedReason);
+        order.setCancelledAt(now);
+        order.setCancelledByUser(user);
+        order.setCancelledByRole("CUSTOMER");
+
+        OrderStatusHistory history = new OrderStatusHistory(
+                order,
+                currentStatus,
+                OrderStatus.CANCELLED,
+                user,
+                "CUSTOMER",
+                trimmedReason
+        );
+        order.addStatusHistory(history);
+
+        Order savedOrder = orderRepository.save(order);
+        return OrderResponse.fromEntity(savedOrder);
+    }
+
+    /**
+     * Retrieves the status audit trail for a customer-owned order.
+     *
+     * @param orderId   order primary key
+     * @param userEmail email of the authenticated customer
+     * @return list of status history entries
+     */
+    @Transactional(readOnly = true)
+    public List<OrderStatusHistoryResponse> getOrderStatusHistory(Long orderId, String userEmail) {
+        User user = resolveAuthenticatedUser(userEmail);
+        Order order = orderRepository.findByIdAndUserId(orderId, user.getId())
+                .orElseThrow(() -> new OrderNotFoundException(orderId));
+        return order.getStatusHistory().stream()
+                .map(OrderStatusHistoryResponse::fromEntity)
+                .toList();
     }
 
     /**
