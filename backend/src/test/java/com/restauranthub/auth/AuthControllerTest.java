@@ -176,6 +176,27 @@ class AuthControllerTest {
     }
 
     @Test
+    @DisplayName("POST /api/v1/auth/login should return 401 Unauthorized on generic AuthenticationException")
+    void shouldReturn401OnGenericAuthenticationException() throws Exception {
+        when(authService.login(any(), any(), any()))
+                .thenThrow(new org.springframework.security.authentication.AccountExpiredException("Account expired"));
+
+        String json = """
+                {
+                    "email": "rohan@example.com",
+                    "password": "Password123"
+                }
+                """;
+
+        mockMvc.perform(post("/api/v1/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(json))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.status").value(401))
+                .andExpect(jsonPath("$.message").value("Invalid email or password. Please try again."));
+    }
+
+    @Test
     @DisplayName("GET /api/v1/auth/me should return 200 OK when authenticated")
     void shouldReturnUserForMeWhenAuthenticated() throws Exception {
         UserResponse response = new UserResponse(

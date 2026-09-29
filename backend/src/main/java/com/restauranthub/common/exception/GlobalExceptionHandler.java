@@ -465,6 +465,25 @@ public class GlobalExceptionHandler {
     }
 
     /**
+     * Handles all other Spring Security AuthenticationExceptions.
+     * Maps to HTTP 401 Unauthorized with a generic message to prevent information leakage.
+     */
+    @ExceptionHandler(org.springframework.security.core.AuthenticationException.class)
+    public ResponseEntity<ErrorResponse> handleAuthenticationException(
+            org.springframework.security.core.AuthenticationException ex,
+            HttpServletRequest request
+    ) {
+        log.warn("Authentication failed at [{}]: {}", request.getRequestURI(), ex.getMessage());
+        ErrorResponse errorResponse = ErrorResponse.of(
+                HttpStatus.UNAUTHORIZED.value(),
+                HttpStatus.UNAUTHORIZED.getReasonPhrase(),
+                "Invalid email or password. Please try again.",
+                request.getRequestURI()
+        );
+        return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(errorResponse);
+    }
+
+    /**
      * Handles AccessDeniedException when an authenticated user lacks required privileges.
      * Maps to HTTP 403 Forbidden.
      */

@@ -124,6 +124,7 @@ public class AuthController {
         jakarta.servlet.http.Cookie cookie = new jakarta.servlet.http.Cookie("XSRF-TOKEN", csrfToken.getToken());
         cookie.setPath("/");
         cookie.setHttpOnly(false);
+        cookie.setSecure(httpRequest.isSecure());
         httpResponse.addCookie(cookie);
 
         return ResponseEntity.ok(new CsrfResponse(
