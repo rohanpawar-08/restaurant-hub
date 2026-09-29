@@ -178,4 +178,86 @@ describe('AdminService', () => {
     expect(service.error()).toBe('Access denied');
     expect(service.isLoading()).toBe(false);
   });
+
+  it('should fetch dashboard business analytics and update signal', () => {
+    const mockAnalytics = {
+      todayOrders: 15,
+      todayRevenue: 5000,
+      activeOrders: 4,
+      todayDelivered: 10,
+      todayCancelled: 1,
+      averageOrderValue: 500,
+      confirmedOrders: 2,
+      preparingOrders: 1,
+      readyOrders: 1,
+      outForDeliveryOrders: 0,
+      deliveredOrders: 50,
+      cancelledOrders: 5,
+      totalCustomers: 40,
+      totalFoods: 25,
+      activeFoods: 22,
+    };
+
+    service.getDashboardAnalytics().subscribe((analytics) => {
+      expect(analytics.todayOrders).toBe(15);
+      expect(analytics.todayRevenue).toBe(5000);
+      expect(analytics.activeOrders).toBe(4);
+    });
+
+    const req = httpTesting.expectOne('/api/v1/admin/dashboard/analytics');
+    expect(req.request.method).toBe('GET');
+    req.flush(mockAnalytics);
+
+    expect(service.dashboardAnalytics()?.todayOrders).toBe(15);
+    expect(service.isLoading()).toBe(false);
+  });
+
+  it('should fetch recent orders and update signal', () => {
+    const mockRecent = [
+      {
+        id: 1,
+        orderNumber: 'RH-20260929-TEST',
+        recipientName: 'Test User',
+        total: 450,
+        status: 'CONFIRMED',
+        createdAt: '2026-09-29T12:00:00',
+      },
+    ];
+
+    service.getRecentOrders().subscribe((orders) => {
+      expect(orders.length).toBe(1);
+      expect(orders[0].orderNumber).toBe('RH-20260929-TEST');
+    });
+
+    const req = httpTesting.expectOne('/api/v1/admin/dashboard/recent-orders');
+    expect(req.request.method).toBe('GET');
+    req.flush(mockRecent);
+
+    expect(service.recentOrders().length).toBe(1);
+  });
+
+  it('should fetch sales report for date range and update signal', () => {
+    const mockReport = {
+      totalOrders: 30,
+      deliveredOrders: 25,
+      cancelledOrders: 2,
+      revenue: 12500,
+      averageOrderValue: 500,
+      cancellationRate: 6.67,
+      dailyTrend: [],
+      topSellingItems: [],
+    };
+
+    service.getSalesReport('2026-09-01', '2026-09-15').subscribe((report) => {
+      expect(report.totalOrders).toBe(30);
+      expect(report.revenue).toBe(12500);
+    });
+
+    const req = httpTesting.expectOne('/api/v1/admin/reports/sales?from=2026-09-01&to=2026-09-15');
+    expect(req.request.method).toBe('GET');
+    req.flush(mockReport);
+
+    expect(service.salesReport()?.totalOrders).toBe(30);
+    expect(service.isLoading()).toBe(false);
+  });
 });

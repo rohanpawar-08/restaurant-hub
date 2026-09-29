@@ -1,132 +1,442 @@
 <div class="dashboard-page">
+  <!-- Page Header -->
   <div class="page-header">
     <div>
-      <h1 class="page-title">Operations Dashboard</h1>
-      <p class="page-subtitle">Real-time overview of restaurant operations, live orders, and catalog status.</p>
+      <h1 class="page-title">Operations & Sales Dashboard</h1>
+      <p class="page-subtitle">Real-time operational metrics, realized revenue, and sales performance reports.</p>
     </div>
     <div class="header-actions">
-      <button type="button" class="btn-refresh" (click)="loadMetrics()" [disabled]="isLoading()">
-        <span aria-hidden="true">🔄</span>
-        <span>{{ isLoading() ? 'Refreshing...' : 'Refresh Metrics' }}</span>
+      <button type="button" class="btn-refresh" (click)="refreshAll()" [disabled]="isLoading()">
+        <span aria-hidden="true" [class.spinning]="isLoading()">🔄</span>
+        <span>{{ isLoading() ? 'Refreshing...' : 'Refresh All' }}</span>
       </button>
       <a routerLink="/admin/orders" class="btn-primary-action">
-        <span>View Live Orders</span>
+        <span>Manage Orders</span>
         <span aria-hidden="true">→</span>
       </a>
     </div>
   </div>
 
+  <!-- API Error Alert -->
   @if (error()) {
     <div class="error-alert" role="alert">
       <div class="error-content">
         <span class="error-icon" aria-hidden="true">⚠️</span>
         <span class="error-message">{{ error() }}</span>
       </div>
-      <button type="button" class="btn-retry" (click)="loadMetrics()">Try Again</button>
+      <button type="button" class="btn-retry" (click)="refreshAll()">Try Again</button>
     </div>
   }
 
-  @if (isLoading() && !summary()) {
-    <div class="loading-container">
-      <div class="spinner" aria-hidden="true"></div>
-      <p>Loading real-time operational data...</p>
+  <!-- Loading Skeleton State -->
+  @if (isLoading() && !analytics()) {
+    <div class="skeleton-container" aria-busy="true">
+      <div class="skeleton-grid">
+        <div class="skeleton-card"></div>
+        <div class="skeleton-card"></div>
+        <div class="skeleton-card"></div>
+        <div class="skeleton-card"></div>
+      </div>
+      <div class="skeleton-block"></div>
+      <div class="skeleton-block"></div>
     </div>
-  } @else if (summary(); as s) {
-    <!-- Metrics Grid -->
-    <div class="metrics-grid">
-      <!-- Total Orders Card -->
-      <div class="metric-card total-orders-card">
-        <div class="metric-header">
-          <span class="metric-label">TOTAL ORDERS</span>
-          <span class="metric-icon" aria-hidden="true">📦</span>
+  } @else {
+    <!-- SECTION 1: TODAY'S REAL BUSINESS METRICS -->
+    <section class="dashboard-section" aria-label="Today's Performance Summary">
+      <div class="section-header-row">
+        <div>
+          <h2 class="section-title">Today's Performance</h2>
+          <p class="section-subtitle">Realized metrics calculated in restaurant timezone (Asia/Kolkata).</p>
         </div>
-        <div class="metric-value">{{ s.totalOrders }}</div>
-        <div class="metric-footer">Lifetime restaurant orders</div>
+        <span class="live-pulse-badge">
+          <span class="pulse-dot" aria-hidden="true"></span>
+          Live Business Data
+        </span>
       </div>
 
-      <!-- Confirmed Orders Card -->
-      <div class="metric-card confirmed-card">
-        <div class="metric-header">
-          <span class="metric-label">NEW CONFIRMED</span>
-          <span class="metric-icon" aria-hidden="true">🔔</span>
-        </div>
-        <div class="metric-value">{{ s.confirmedOrders }}</div>
-        <div class="metric-footer">Awaiting kitchen preparation</div>
-      </div>
-
-      <!-- Preparing Orders Card -->
-      <div class="metric-card preparing-card">
-        <div class="metric-header">
-          <span class="metric-label">IN PREPARATION</span>
-          <span class="metric-icon" aria-hidden="true">🍳</span>
-        </div>
-        <div class="metric-value">{{ s.preparingOrders }}</div>
-        <div class="metric-footer">Actively cooking in kitchen</div>
-      </div>
-
-      <!-- Ready Orders Card -->
-      <div class="metric-card ready-card">
-        <div class="metric-header">
-          <span class="metric-label">READY FOR DISPATCH</span>
-          <span class="metric-icon" aria-hidden="true">✨</span>
-        </div>
-        <div class="metric-value">{{ s.readyOrders }}</div>
-        <div class="metric-footer">Packaged & ready for courier</div>
-      </div>
-
-      <!-- Out for Delivery Card -->
-      <div class="metric-card delivery-card">
-        <div class="metric-header">
-          <span class="metric-label">OUT FOR DELIVERY</span>
-          <span class="metric-icon" aria-hidden="true">🛵</span>
-        </div>
-        <div class="metric-value">{{ s.outForDeliveryOrders }}</div>
-        <div class="metric-footer">En route to customer</div>
-      </div>
-
-      <!-- Total Customers Card -->
-      <div class="metric-card customers-card">
-        <div class="metric-header">
-          <span class="metric-label">CUSTOMERS</span>
-          <span class="metric-icon" aria-hidden="true">👥</span>
-        </div>
-        <div class="metric-value">{{ s.totalCustomers }}</div>
-        <div class="metric-footer">Registered customer accounts</div>
-      </div>
-
-      <!-- Menu Items Card -->
-      <div class="metric-card menu-card">
-        <div class="metric-header">
-          <span class="metric-label">ACTIVE MENU ITEMS</span>
-          <span class="metric-icon" aria-hidden="true">🍽</span>
-        </div>
-        <div class="metric-value">{{ s.activeFoods }} / {{ s.totalFoods }}</div>
-        <div class="metric-footer">Available for customer ordering</div>
-      </div>
-    </div>
-
-    <!-- Quick Operations Navigation -->
-    <div class="quick-nav-section">
-      <h2 class="section-title">Quick Operations</h2>
-      <div class="quick-cards-grid">
-        <a routerLink="/admin/orders" class="quick-action-card">
-          <div class="quick-card-icon">📋</div>
-          <div class="quick-card-info">
-            <h3>Manage Order Workflow</h3>
-            <p>Update incoming orders, dispatch couriers, and mark fulfillment status.</p>
+      <!-- 4 Primary + 2 Secondary Summary Cards (Responsive Grid) -->
+      <div class="metrics-grid">
+        <!-- Today's Orders -->
+        <div class="metric-card today-orders-card">
+          <div class="metric-header">
+            <span class="metric-label">TODAY'S ORDERS</span>
+            <span class="metric-icon" aria-hidden="true">📦</span>
           </div>
-          <span class="card-arrow" aria-hidden="true">→</span>
-        </a>
+          <div class="metric-value">{{ analytics()?.todayOrders ?? 0 }}</div>
+          <div class="metric-footer">Orders placed today</div>
+        </div>
 
-        <a routerLink="/admin/menu" class="quick-action-card">
-          <div class="quick-card-icon">🍔</div>
-          <div class="quick-card-info">
-            <h3>Food Menu Management</h3>
-            <p>Add new dishes, update pricing, and toggle dish availability.</p>
+        <!-- Today's Revenue (Delivered only) -->
+        <div class="metric-card revenue-card">
+          <div class="metric-header">
+            <span class="metric-label">TODAY'S REVENUE</span>
+            <span class="metric-icon" aria-hidden="true">💰</span>
           </div>
-          <span class="card-arrow" aria-hidden="true">→</span>
+          <div class="metric-value">{{ formatCurrency(analytics()?.todayRevenue) }}</div>
+          <div class="metric-footer">Realized from delivered orders only</div>
+        </div>
+
+        <!-- Active Orders -->
+        <div class="metric-card active-card">
+          <div class="metric-header">
+            <span class="metric-label">ACTIVE ORDERS</span>
+            <span class="metric-icon" aria-hidden="true">⚡</span>
+          </div>
+          <div class="metric-value">{{ analytics()?.activeOrders ?? 0 }}</div>
+          <div class="metric-footer">In kitchen or out for delivery</div>
+        </div>
+
+        <!-- Average Order Value -->
+        <div class="metric-card aov-card">
+          <div class="metric-header">
+            <span class="metric-label">AVERAGE ORDER VALUE</span>
+            <span class="metric-icon" aria-hidden="true">📊</span>
+          </div>
+          <div class="metric-value">{{ formatCurrency(analytics()?.averageOrderValue) }}</div>
+          <div class="metric-footer">Per delivered order today</div>
+        </div>
+
+        <!-- Delivered Orders Today -->
+        <div class="metric-card delivered-card">
+          <div class="metric-header">
+            <span class="metric-label">DELIVERED ORDERS</span>
+            <span class="metric-icon" aria-hidden="true">✅</span>
+          </div>
+          <div class="metric-value">{{ analytics()?.todayDelivered ?? 0 }}</div>
+          <div class="metric-footer">Fulfilled & revenue realized</div>
+        </div>
+
+        <!-- Cancelled Orders Today -->
+        <div class="metric-card cancelled-card">
+          <div class="metric-header">
+            <span class="metric-label">CANCELLED ORDERS</span>
+            <span class="metric-icon" aria-hidden="true">🛑</span>
+          </div>
+          <div class="metric-value">{{ analytics()?.todayCancelled ?? 0 }}</div>
+          <div class="metric-footer">Excluded from revenue</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 2: STATUS OVERVIEW -->
+    <section class="dashboard-section" aria-label="Order Status Overview">
+      <div class="section-header-row">
+        <div>
+          <h2 class="section-title">Status Overview</h2>
+          <p class="section-subtitle">Real order distribution across the complete fulfillment lifecycle.</p>
+        </div>
+        <a routerLink="/admin/orders" class="link-manage-orders">
+          <span>Open Order Workflow</span>
+          <span aria-hidden="true">→</span>
         </a>
       </div>
-    </div>
+
+      <div class="status-grid">
+        <div class="status-card status-confirmed">
+          <div class="status-top">
+            <span class="status-badge badge-confirmed">CONFIRMED</span>
+            <span class="status-icon" aria-hidden="true">🔔</span>
+          </div>
+          <div class="status-count">{{ analytics()?.confirmedOrders ?? 0 }}</div>
+          <div class="status-hint">Awaiting kitchen preparation</div>
+        </div>
+
+        <div class="status-card status-preparing">
+          <div class="status-top">
+            <span class="status-badge badge-preparing">PREPARING</span>
+            <span class="status-icon" aria-hidden="true">🍳</span>
+          </div>
+          <div class="status-count">{{ analytics()?.preparingOrders ?? 0 }}</div>
+          <div class="status-hint">Actively cooking in kitchen</div>
+        </div>
+
+        <div class="status-card status-ready">
+          <div class="status-top">
+            <span class="status-badge badge-ready">READY</span>
+            <span class="status-icon" aria-hidden="true">📦</span>
+          </div>
+          <div class="status-count">{{ analytics()?.readyOrders ?? 0 }}</div>
+          <div class="status-hint">Packaged & waiting for courier</div>
+        </div>
+
+        <div class="status-card status-delivery">
+          <div class="status-top">
+            <span class="status-badge badge-delivery">OUT FOR DELIVERY</span>
+            <span class="status-icon" aria-hidden="true">🛵</span>
+          </div>
+          <div class="status-count">{{ analytics()?.outForDeliveryOrders ?? 0 }}</div>
+          <div class="status-hint">En route to customer address</div>
+        </div>
+
+        <div class="status-card status-delivered">
+          <div class="status-top">
+            <span class="status-badge badge-delivered">DELIVERED</span>
+            <span class="status-icon" aria-hidden="true">✅</span>
+          </div>
+          <div class="status-count">{{ analytics()?.deliveredOrders ?? 0 }}</div>
+          <div class="status-hint">Fulfillment completed</div>
+        </div>
+
+        <div class="status-card status-cancelled">
+          <div class="status-top">
+            <span class="status-badge badge-cancelled">CANCELLED</span>
+            <span class="status-icon" aria-hidden="true">❌</span>
+          </div>
+          <div class="status-count">{{ analytics()?.cancelledOrders ?? 0 }}</div>
+          <div class="status-hint">Cancelled with audit record</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 3: SALES REPORTS & SALES TREND -->
+    <section class="dashboard-section reports-section" id="reports" aria-label="Sales Reports">
+      <div class="reports-header">
+        <div>
+          <h2 class="section-title">Sales Reports & Trends</h2>
+          <p class="section-subtitle">Aggregated sales performance with daily trend and top revenue dishes.</p>
+        </div>
+
+        <!-- Date Range Filter Controls -->
+        <div class="date-filter-group">
+          <div class="preset-buttons">
+            <button
+              type="button"
+              class="btn-preset"
+              [class.active]="selectedPreset() === 'today'"
+              (click)="applyPreset('today')"
+            >
+              Today
+            </button>
+            <button
+              type="button"
+              class="btn-preset"
+              [class.active]="selectedPreset() === '7days'"
+              (click)="applyPreset('7days')"
+            >
+              Last 7 Days
+            </button>
+            <button
+              type="button"
+              class="btn-preset"
+              [class.active]="selectedPreset() === '30days'"
+              (click)="applyPreset('30days')"
+            >
+              Last 30 Days
+            </button>
+          </div>
+
+          <div class="custom-range-row">
+            <div class="date-input-group">
+              <label for="customFromDate" class="date-label">From</label>
+              <input
+                id="customFromDate"
+                type="date"
+                class="date-input"
+                [ngModel]="customFrom()"
+                (ngModelChange)="customFrom.set($event)"
+              />
+            </div>
+            <div class="date-input-group">
+              <label for="customToDate" class="date-label">To</label>
+              <input
+                id="customToDate"
+                type="date"
+                class="date-input"
+                [ngModel]="customTo()"
+                (ngModelChange)="customTo.set($event)"
+              />
+            </div>
+            <button type="button" class="btn-apply-range" (click)="applyCustomRange()">
+              Apply
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Date Range Error Message -->
+      @if (dateRangeError()) {
+        <div class="date-range-error" role="alert">
+          <span aria-hidden="true">⚠️</span>
+          <span>{{ dateRangeError() }}</span>
+        </div>
+      }
+
+      <!-- Selected Period Metrics Grid -->
+      @if (salesReport(); as rep) {
+        <div class="period-metrics-bar">
+          <div class="period-metric">
+            <span class="period-metric-label">PERIOD REVENUE</span>
+            <span class="period-metric-value text-success">{{ formatCurrency(rep.revenue) }}</span>
+          </div>
+          <div class="period-metric-divider" aria-hidden="true"></div>
+          <div class="period-metric">
+            <span class="period-metric-label">TOTAL ORDERS</span>
+            <span class="period-metric-value">{{ rep.totalOrders }}</span>
+          </div>
+          <div class="period-metric-divider" aria-hidden="true"></div>
+          <div class="period-metric">
+            <span class="period-metric-label">DELIVERED</span>
+            <span class="period-metric-value text-delivered">{{ rep.deliveredOrders }}</span>
+          </div>
+          <div class="period-metric-divider" aria-hidden="true"></div>
+          <div class="period-metric">
+            <span class="period-metric-label">CANCELLED</span>
+            <span class="period-metric-value text-danger">{{ rep.cancelledOrders }}</span>
+          </div>
+          <div class="period-metric-divider" aria-hidden="true"></div>
+          <div class="period-metric">
+            <span class="period-metric-label">AVG ORDER VALUE</span>
+            <span class="period-metric-value">{{ formatCurrency(rep.averageOrderValue) }}</span>
+          </div>
+          <div class="period-metric-divider" aria-hidden="true"></div>
+          <div class="period-metric">
+            <span class="period-metric-label">CANCELLATION RATE</span>
+            <span class="period-metric-value text-warn">{{ rep.cancellationRate }}%</span>
+          </div>
+        </div>
+
+        <!-- Sales Trend Visualization -->
+        <div class="trend-card">
+          <div class="trend-card-header">
+            <h3 class="trend-card-title">Daily Sales Trend</h3>
+            <span class="trend-card-badge">Delivered Orders & Realized Revenue</span>
+          </div>
+
+          @if (rep.dailyTrend.length === 0) {
+            <div class="zero-data-state">
+              <span class="zero-data-icon" aria-hidden="true">📊</span>
+              <p class="zero-data-title">No Delivered Sales In This Period</p>
+              <p class="zero-data-desc">Delivered orders will automatically populate this sales trend graph.</p>
+            </div>
+          } @else {
+            <div class="chart-container" aria-label="Sales Trend Bar Chart">
+              <div class="chart-bars-row">
+                @for (day of rep.dailyTrend; track day.date) {
+                  <div class="chart-bar-group">
+                    <div class="bar-track">
+                      <div
+                        class="bar-fill"
+                        [style.height.%]="getTrendBarHeight(day.revenue)"
+                        [title]="day.date + ': ' + day.deliveredOrderCount + ' orders, ' + formatCurrency(day.revenue)"
+                      >
+                        <span class="bar-value-tooltip">{{ formatCurrency(day.revenue) }}</span>
+                      </div>
+                    </div>
+                    <div class="bar-date-label">{{ formatDate(day.date) }}</div>
+                    <div class="bar-count-badge">{{ day.deliveredOrderCount }} ord</div>
+                  </div>
+                }
+              </div>
+            </div>
+          }
+        </div>
+      } @else {
+        <div class="zero-data-state">
+          <span class="zero-data-icon" aria-hidden="true">📈</span>
+          <p class="zero-data-title">Loading Sales Data...</p>
+        </div>
+      }
+    </section>
+
+    <!-- SECTION 4: TOP SELLING ITEMS -->
+    <section class="dashboard-section" aria-label="Top Selling Items">
+      <div class="section-header-row">
+        <div>
+          <h2 class="section-title">Top Selling Items</h2>
+          <p class="section-subtitle">Calculated exclusively from delivered order item snapshots.</p>
+        </div>
+        <span class="period-pill">Selected Range</span>
+      </div>
+
+      @if (topSellingItemsList().length === 0) {
+        <div class="zero-data-state">
+          <span class="zero-data-icon" aria-hidden="true">🍽</span>
+          <p class="zero-data-title">No Delivered Items Sold Yet</p>
+          <p class="zero-data-desc">Dishes from delivered orders will automatically rank here.</p>
+        </div>
+      } @else {
+        <div class="table-responsive-wrapper">
+          <table class="report-table" aria-label="Top Selling Items Table">
+            <thead>
+              <tr>
+                <th scope="col" class="th-rank">#</th>
+                <th scope="col">Item Name</th>
+                <th scope="col" class="th-number">Quantity Sold</th>
+                <th scope="col" class="th-number">Realized Revenue</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (item of topSellingItemsList(); track item.foodName; let idx = $index) {
+                <tr>
+                  <td class="td-rank">
+                    <span class="rank-badge" [class.rank-gold]="idx === 0" [class.rank-silver]="idx === 1" [class.rank-bronze]="idx === 2">
+                      {{ idx + 1 }}
+                    </span>
+                  </td>
+                  <td class="td-name font-semibold">{{ item.foodName }}</td>
+                  <td class="td-number font-medium">{{ item.quantitySold }} units</td>
+                  <td class="td-number font-semibold text-success">{{ formatCurrency(item.revenue) }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </section>
+
+    <!-- SECTION 5: RECENT ORDERS -->
+    <section class="dashboard-section" aria-label="Recent Orders">
+      <div class="section-header-row">
+        <div>
+          <h2 class="section-title">Recent Orders</h2>
+          <p class="section-subtitle">Latest orders received with real-time status.</p>
+        </div>
+        <a routerLink="/admin/orders" class="link-manage-orders">
+          <span>View All Orders</span>
+          <span aria-hidden="true">→</span>
+        </a>
+      </div>
+
+      @if (recentOrdersList().length === 0) {
+        <div class="zero-data-state">
+          <span class="zero-data-icon" aria-hidden="true">📋</span>
+          <p class="zero-data-title">No Recent Orders Found</p>
+          <p class="zero-data-desc">Incoming customer orders will appear here automatically.</p>
+        </div>
+      } @else {
+        <div class="table-responsive-wrapper">
+          <table class="report-table" aria-label="Recent Orders Table">
+            <thead>
+              <tr>
+                <th scope="col">Order Number</th>
+                <th scope="col">Recipient</th>
+                <th scope="col" class="th-number">Total</th>
+                <th scope="col">Status</th>
+                <th scope="col">Ordered At</th>
+                <th scope="col" class="th-action">Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (order of recentOrdersList(); track order.id) {
+                <tr>
+                  <td class="td-ordernum font-mono">{{ order.orderNumber }}</td>
+                  <td class="td-name">{{ order.recipientName }}</td>
+                  <td class="td-number font-semibold">{{ formatCurrency(order.total) }}</td>
+                  <td>
+                    <span class="status-badge" [ngClass]="getStatusBadgeClass(order.status)">
+                      {{ order.status }}
+                    </span>
+                  </td>
+                  <td class="td-date">{{ formatDateTime(order.createdAt) }}</td>
+                  <td class="td-action">
+                    <a routerLink="/admin/orders" class="btn-table-action">View</a>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </section>
   }
 </div>

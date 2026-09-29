@@ -1,10 +1,15 @@
 package com.restauranthub.order;
 
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 /**
@@ -73,4 +78,65 @@ public interface OrderRepository extends JpaRepository<Order, Long> {
      * Checks if an order with the given order number exists.
      */
     boolean existsByOrderNumber(String orderNumber);
+
+    // =========================================================================
+    // Analytics / Reporting Queries (database-level aggregation)
+    // =========================================================================
+
+    /**
+     * Counts orders within a date range.
+     */
+    @Query("SELECT COUNT(o) FROM Order o WHERE o.createdAt >= :from AND o.createdAt < :to")
+    long countByCreatedAtBetween(@Param("from") LocalDateTime from, @Param("to") LocalDateTime to);
+
+    /**
+     * Counts orders with a specific status within a date range.
+     */
+    @Query("SELECT COUNT(o) FROM Order o WHERE o.status = :status AND o.createdAt >= :from AND o.createdAt < :to")
+    long countByStatusAndCreatedAtBetween(@Param("status") OrderStatus status,
+                                          @Param("from") LocalDateTime from,
+                                          @Param("to") LocalDateTime to);
+
+    /**
+     * Sums total revenue from orders with a specific status within a date range.
+     * Returns null if no matching orders exist.
+     */
+    @Query("SELECT COALESCE(SUM(o.total), 0) FROM Order o WHERE o.status = :status AND o.createdAt >= :from AND o.createdAt < :to")
+    BigDecimal sumTotalByStatusAndCreatedAtBetween(@Param("status") OrderStatus status,
+                                                    @Param("from") LocalDateTime from,
+                                                    @Param("to") LocalDateTime to);
+
+    /**
+     * Counts orders with active (non-terminal) statuses.
+     */
+    @Query("SELECT COUNT(o) FROM Order o WHERE o.status IN :statuses")
+    long countByStatusIn(@Param("statuses") Collection<OrderStatus> statuses);
+
+    /**
+     * Retrieves the most recent orders (compact projection), sorted newest first.
+     */
+    @Query("SELECT o FROM Order o ORDER BY o.createdAt DESC")
+    List<Order> findRecentOrders(Pageable pageable);
+
+    /**
+     * Daily delivered order count and revenue aggregation for sales trend.
+     * Returns Object[] rows: [java.sql.Date, Long count, BigDecimal revenue]
+     */
+    @Query(value = "SELECT DATE(o.created_at) as order_date, COUNT(o.id) as order_count, COALESCE(SUM(o.total), 0) as revenue " +
+            "FROM orders o WHERE o.status = 'DELIVERED' AND o.created_at >= :from AND o.created_at < :to " +
+            "GROUP BY DATE(o.created_at) ORDER BY order_date ASC", nativeQuery = true)
+    List<Object[]> findDailyDeliveredTrend(@Param("from") LocalDateTime from, @Param("to") LocalDateTime to);
+
+    /**
+     * Top-selling items aggregation from DELIVERED orders using immutable snapshot fields.
+     * Returns Object[] rows: [String foodName, Long totalQuantity, BigDecimal totalRevenue]
+     */
+    @Query(value = "SELECT oi.food_name, SUM(oi.quantity) as total_qty, SUM(oi.line_total) as total_rev " +
+            "FROM order_items oi JOIN orders o ON oi.order_id = o.id " +
+            "WHERE o.status = 'DELIVERED' AND o.created_at >= :from AND o.created_at < :to " +
+            "GROUP BY oi.food_name ORDER BY total_qty DESC LIMIT :topN", nativeQuery = true)
+    List<Object[]> findTopSellingItems(@Param("from") LocalDateTime from,
+                                       @Param("to") LocalDateTime to,
+                                       @Param("topN") int topN);
 }
+

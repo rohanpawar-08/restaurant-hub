@@ -3,12 +3,18 @@ import { HttpClient, HttpErrorResponse, HttpParams } from '@angular/common/http'
 import { Observable, catchError, map, tap, throwError } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { Order, OrderStatus } from '../../shared/models/order.model';
-import { DashboardSummaryApiResponse, UpdateOrderStatusApiRequest } from '../api/models/admin-api.model';
+import {
+  DashboardAnalyticsApiResponse,
+  DashboardSummaryApiResponse,
+  RecentOrderApiResponse,
+  SalesReportApiResponse,
+  UpdateOrderStatusApiRequest,
+} from '../api/models/admin-api.model';
 import { OrderApiResponse } from '../api/models/order-api.model';
 import { mapOrderApiResponseToOrder } from '../api/mappers/order-api.mapper';
 
 /**
- * Enterprise Angular Admin Service managing operations for restaurant administrators.
+ * Enterprise Admin Service managing operations for restaurant administrators.
  * Communicates with Spring Boot `/api/v1/admin/**` endpoints with CSRF token auto-inclusion.
  */
 @Injectable({
@@ -19,18 +25,24 @@ export class AdminService {
   private readonly baseUrl = `${environment.apiBaseUrl}/admin`;
 
   private readonly dashboardSummaryState = signal<DashboardSummaryApiResponse | null>(null);
+  private readonly dashboardAnalyticsState = signal<DashboardAnalyticsApiResponse | null>(null);
+  private readonly recentOrdersState = signal<RecentOrderApiResponse[]>([]);
+  private readonly salesReportState = signal<SalesReportApiResponse | null>(null);
   private readonly adminOrdersState = signal<Order[]>([]);
   private readonly isLoadingState = signal<boolean>(false);
   private readonly errorState = signal<string | null>(null);
 
   /** Public readonly signals */
   readonly dashboardSummary = this.dashboardSummaryState.asReadonly();
+  readonly dashboardAnalytics = this.dashboardAnalyticsState.asReadonly();
+  readonly recentOrders = this.recentOrdersState.asReadonly();
+  readonly salesReport = this.salesReportState.asReadonly();
   readonly adminOrders = this.adminOrdersState.asReadonly();
   readonly isLoading = this.isLoadingState.asReadonly();
   readonly error = this.errorState.asReadonly();
 
   /**
-   * Loads administrative operational metrics summary.
+   * Loads administrative operational metrics summary (legacy endpoint).
    */
   getDashboardSummary(): Observable<DashboardSummaryApiResponse> {
     this.isLoadingState.set(true);
@@ -48,6 +60,78 @@ export class AdminService {
         catchError((error: HttpErrorResponse) => {
           this.isLoadingState.set(false);
           const message = error.error?.message || 'Failed to load dashboard metrics.';
+          this.errorState.set(message);
+          return throwError(() => new Error(message));
+        })
+      );
+  }
+
+  /**
+   * Loads enhanced dashboard business analytics (today's revenue, AOV, active counts).
+   */
+  getDashboardAnalytics(): Observable<DashboardAnalyticsApiResponse> {
+    this.isLoadingState.set(true);
+    this.errorState.set(null);
+
+    return this.http
+      .get<DashboardAnalyticsApiResponse>(`${this.baseUrl}/dashboard/analytics`, {
+        withCredentials: true,
+      })
+      .pipe(
+        tap((analytics) => {
+          this.dashboardAnalyticsState.set(analytics);
+          this.isLoadingState.set(false);
+        }),
+        catchError((error: HttpErrorResponse) => {
+          this.isLoadingState.set(false);
+          const message = error.error?.message || 'Failed to load dashboard analytics.';
+          this.errorState.set(message);
+          return throwError(() => new Error(message));
+        })
+      );
+  }
+
+  /**
+   * Loads compact recent orders for dashboard view.
+   */
+  getRecentOrders(): Observable<RecentOrderApiResponse[]> {
+    return this.http
+      .get<RecentOrderApiResponse[]>(`${this.baseUrl}/dashboard/recent-orders`, {
+        withCredentials: true,
+      })
+      .pipe(
+        tap((orders) => {
+          this.recentOrdersState.set(orders);
+        }),
+        catchError((error: HttpErrorResponse) => {
+          const message = error.error?.message || 'Failed to load recent orders.';
+          return throwError(() => new Error(message));
+        })
+      );
+  }
+
+  /**
+   * Generates sales report with daily trend and top selling items for date range.
+   */
+  getSalesReport(from: string, to: string): Observable<SalesReportApiResponse> {
+    this.isLoadingState.set(true);
+    this.errorState.set(null);
+
+    const params = new HttpParams().set('from', from).set('to', to);
+
+    return this.http
+      .get<SalesReportApiResponse>(`${this.baseUrl}/reports/sales`, {
+        params,
+        withCredentials: true,
+      })
+      .pipe(
+        tap((report) => {
+          this.salesReportState.set(report);
+          this.isLoadingState.set(false);
+        }),
+        catchError((error: HttpErrorResponse) => {
+          this.isLoadingState.set(false);
+          const message = error.error?.message || 'Failed to generate sales report.';
           this.errorState.set(message);
           return throwError(() => new Error(message));
         })
