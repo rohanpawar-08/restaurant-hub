@@ -65,6 +65,9 @@ public class RestaurantSettings {
     @Column(name = "free_delivery_threshold", nullable = false, precision = 10, scale = 2)
     private BigDecimal freeDeliveryThreshold = new BigDecimal("500.00");
 
+    @Column(name = "minimum_order_amount", nullable = false, precision = 10, scale = 2)
+    private BigDecimal minimumOrderAmount = new BigDecimal("0.00");
+
     @Column(name = "estimated_delivery_minutes", nullable = false)
     private Integer estimatedDeliveryMinutes = 35;
 
@@ -79,6 +82,9 @@ public class RestaurantSettings {
 
     @Column(name = "closing_time")
     private LocalTime closingTime;
+
+    @Column(name = "timezone", nullable = false, length = 50)
+    private String timezone = "Asia/Kolkata";
 
     @Column(name = "accepting_orders", nullable = false)
     private Boolean acceptingOrders = true;
@@ -216,6 +222,14 @@ public class RestaurantSettings {
         this.freeDeliveryThreshold = freeDeliveryThreshold;
     }
 
+    public BigDecimal getMinimumOrderAmount() {
+        return minimumOrderAmount;
+    }
+
+    public void setMinimumOrderAmount(BigDecimal minimumOrderAmount) {
+        this.minimumOrderAmount = minimumOrderAmount;
+    }
+
     public Integer getEstimatedDeliveryMinutes() {
         return estimatedDeliveryMinutes;
     }
@@ -254,6 +268,14 @@ public class RestaurantSettings {
 
     public void setClosingTime(LocalTime closingTime) {
         this.closingTime = closingTime;
+    }
+
+    public String getTimezone() {
+        return timezone;
+    }
+
+    public void setTimezone(String timezone) {
+        this.timezone = timezone;
     }
 
     public Boolean getAcceptingOrders() {

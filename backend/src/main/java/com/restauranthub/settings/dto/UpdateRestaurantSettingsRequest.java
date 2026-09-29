@@ -74,6 +74,9 @@ public record UpdateRestaurantSettingsRequest(
         @DecimalMin(value = "0.00", message = "Free delivery threshold cannot be negative")
         BigDecimal freeDeliveryThreshold,
 
+        @DecimalMin(value = "0.00", message = "Minimum order amount cannot be negative")
+        BigDecimal minimumOrderAmount,
+
         @NotNull(message = "Estimated delivery minutes is required")
         @Min(value = 5, message = "Estimated delivery minutes must be at least 5")
         @Max(value = 240, message = "Estimated delivery minutes cannot exceed 240")
@@ -94,6 +97,9 @@ public record UpdateRestaurantSettingsRequest(
         LocalTime openingTime,
 
         LocalTime closingTime,
+
+        @Size(max = 50, message = "Timezone cannot exceed 50 characters")
+        String timezone,
 
         @NotNull(message = "Accepting orders flag is required")
         Boolean acceptingOrders,

@@ -10,6 +10,17 @@ import org.springframework.stereotype.Component;
 @Component
 public class OrderStatusManager {
 
+    private final java.time.Clock clock;
+
+    public OrderStatusManager() {
+        this(java.time.Clock.systemDefaultZone());
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired
+    public OrderStatusManager(java.time.Clock clock) {
+        this.clock = clock != null ? clock : java.time.Clock.systemDefaultZone();
+    }
+
     /**
      * Evaluates whether a transition from current status to next status is permitted.
      * Null current status represents initial order placement, which can only be CONFIRMED.
@@ -53,7 +64,7 @@ public class OrderStatusManager {
         if (order == null || targetStatus == null) {
             return;
         }
-        LocalDateTime now = LocalDateTime.now();
+        LocalDateTime now = LocalDateTime.now(clock);
         switch (targetStatus) {
             case CONFIRMED -> {
                 if (order.getConfirmedAt() == null) {

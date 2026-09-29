@@ -1,13 +1,18 @@
 import { Component, OnInit, effect, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { FormBuilder, FormGroup, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RestaurantSettingsService } from '../../../../core/services/restaurant-settings.service';
-import { UpdateRestaurantSettingsPayload } from '../../../../shared/models/restaurant-settings.model';
+import {
+  OperatingHour,
+  RestaurantSettings,
+  ServiceablePincode,
+  UpdateRestaurantSettingsPayload,
+} from '../../../../shared/models/restaurant-settings.model';
 
 @Component({
   selector: 'app-admin-settings',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule],
+  imports: [CommonModule, ReactiveFormsModule, FormsModule],
   templateUrl: './admin-settings.html',
   styleUrl: './admin-settings.scss',
 })
@@ -26,6 +31,21 @@ export class AdminSettings implements OnInit {
   readonly uploadLogoError = signal<string | null>(null);
   readonly uploadHeroError = signal<string | null>(null);
 
+  // Serviceable PIN codes
+  readonly serviceablePincodes = signal<ServiceablePincode[]>([]);
+  readonly isLoadingPincodes = signal<boolean>(false);
+  readonly pincodeError = signal<string | null>(null);
+  readonly pincodeSuccess = signal<string | null>(null);
+  readonly newPincode = signal<string>('');
+  readonly isAddingPincode = signal<boolean>(false);
+
+  // Weekly operating hours
+  readonly operatingHours = signal<OperatingHour[]>([]);
+  readonly isLoadingHours = signal<boolean>(false);
+  readonly hoursError = signal<string | null>(null);
+  readonly hoursSuccess = signal<string | null>(null);
+  readonly isSavingHours = signal<boolean>(false);
+
   constructor() {
     this.settingsForm = this.fb.group({
       restaurantName: ['', [Validators.required, Validators.minLength(2), Validators.maxLength(150)]],
@@ -42,6 +62,8 @@ export class AdminSettings implements OnInit {
       deliveryFee: [40, [Validators.required, Validators.min(0)]],
       freeDeliveryThreshold: [500, [Validators.required, Validators.min(0)]],
       estimatedDeliveryMinutes: [35, [Validators.required, Validators.min(5), Validators.max(240)]],
+      minimumOrderAmount: [0, [Validators.required, Validators.min(0)]],
+      timezone: ['Asia/Kolkata', [Validators.required]],
       gstin: ['', [Validators.pattern('^$|^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z]{1}[1-9A-Z]{1}Z[0-9A-Z]{1}$')]],
       fssaiNumber: ['', [Validators.pattern('^$|^[0-9]{14}$')]],
       openingTime: ['09:00'],
@@ -64,6 +86,12 @@ export class AdminSettings implements OnInit {
 
   ngOnInit(): void {
     this.checkMediaStatus();
+    if (typeof this.settingsService.getAdminServiceablePincodes === 'function') {
+      this.loadPincodes();
+    }
+    if (typeof this.settingsService.getAdminOperatingHours === 'function') {
+      this.loadOperatingHours();
+    }
   }
 
   private populateForm(data: any): void {
@@ -82,6 +110,8 @@ export class AdminSettings implements OnInit {
       deliveryFee: data.deliveryFee ?? 40,
       freeDeliveryThreshold: data.freeDeliveryThreshold ?? 500,
       estimatedDeliveryMinutes: data.estimatedDeliveryMinutes ?? 35,
+      minimumOrderAmount: data.minimumOrderAmount ?? 0,
+      timezone: data.timezone || 'Asia/Kolkata',
       gstin: data.gstin || '',
       fssaiNumber: data.fssaiNumber || '',
       openingTime: data.openingTime ? data.openingTime.substring(0, 5) : '09:00',
@@ -175,6 +205,8 @@ export class AdminSettings implements OnInit {
       deliveryFee: Number(formVal.deliveryFee),
       freeDeliveryThreshold: Number(formVal.freeDeliveryThreshold),
       estimatedDeliveryMinutes: Number(formVal.estimatedDeliveryMinutes),
+      minimumOrderAmount: Number(formVal.minimumOrderAmount ?? 0),
+      timezone: formVal.timezone ? formVal.timezone.trim() : 'Asia/Kolkata',
       gstin: formVal.gstin ? formVal.gstin.trim() : null,
       fssaiNumber: formVal.fssaiNumber ? formVal.fssaiNumber.trim() : null,
       openingTime: formVal.openingTime ? (formVal.openingTime.length === 5 ? formVal.openingTime + ':00' : formVal.openingTime) : null,
@@ -197,6 +229,121 @@ export class AdminSettings implements OnInit {
       error: (err) => {
         this.isSaving.set(false);
         this.errorMessage.set(err?.error?.message || 'Failed to update restaurant settings. Please try again.');
+      },
+    });
+  }
+
+  // --- Serviceable PIN Codes Management ---
+
+  loadPincodes(): void {
+    if (typeof this.settingsService.getAdminServiceablePincodes !== 'function') return;
+    this.isLoadingPincodes.set(true);
+    this.settingsService.getAdminServiceablePincodes().subscribe({
+      next: (list) => {
+        this.serviceablePincodes.set(list);
+        this.isLoadingPincodes.set(false);
+      },
+      error: (err) => {
+        this.isLoadingPincodes.set(false);
+        this.pincodeError.set(err?.error?.message || 'Failed to load serviceable PIN codes.');
+      },
+    });
+  }
+
+  addPincode(): void {
+    const pin = this.newPincode().trim();
+    if (!/^\d{6}$/.test(pin)) {
+      this.pincodeError.set('PIN code must be exactly 6 digits.');
+      return;
+    }
+    this.pincodeError.set(null);
+    this.pincodeSuccess.set(null);
+    this.isAddingPincode.set(true);
+
+    this.settingsService.createServiceablePincode(pin, true).subscribe({
+      next: (created) => {
+        this.isAddingPincode.set(false);
+        this.newPincode.set('');
+        this.serviceablePincodes.update((list) => [...list, created]);
+        this.pincodeSuccess.set(`PIN code ${created.pincode} added successfully.`);
+      },
+      error: (err) => {
+        this.isAddingPincode.set(false);
+        const msg = err?.error?.message || err.message;
+        this.pincodeError.set(msg || 'Failed to add PIN code.');
+      },
+    });
+  }
+
+  togglePincode(id: number): void {
+    this.pincodeError.set(null);
+    this.settingsService.toggleServiceablePincode(id).subscribe({
+      next: (updated) => {
+        this.serviceablePincodes.update((list) =>
+          list.map((p) => (p.id === id ? updated : p))
+        );
+      },
+      error: (err) => {
+        this.pincodeError.set(err?.error?.message || 'Failed to toggle PIN code status.');
+      },
+    });
+  }
+
+  deletePincode(id: number): void {
+    this.pincodeError.set(null);
+    this.settingsService.deleteServiceablePincode(id).subscribe({
+      next: () => {
+        this.serviceablePincodes.update((list) => list.filter((p) => p.id !== id));
+        this.pincodeSuccess.set('PIN code removed.');
+      },
+      error: (err) => {
+        this.pincodeError.set(err?.error?.message || 'Failed to delete PIN code.');
+      },
+    });
+  }
+
+  // --- Weekly Operating Hours Management ---
+
+  loadOperatingHours(): void {
+    if (typeof this.settingsService.getAdminOperatingHours !== 'function') return;
+    this.isLoadingHours.set(true);
+    this.settingsService.getAdminOperatingHours().subscribe({
+      next: (hours) => {
+        this.operatingHours.set(hours);
+        this.isLoadingHours.set(false);
+      },
+      error: (err) => {
+        this.isLoadingHours.set(false);
+        this.hoursError.set(err?.error?.message || 'Failed to load operating hours.');
+      },
+    });
+  }
+
+  updateHourField(index: number, field: 'openTime' | 'closeTime' | 'closed', value: any): void {
+    this.operatingHours.update((hours) => {
+      const updated = [...hours];
+      let val = value;
+      if ((field === 'openTime' || field === 'closeTime') && typeof val === 'string' && val.length === 5) {
+        val = val + ':00';
+      }
+      updated[index] = { ...updated[index], [field]: val };
+      return updated;
+    });
+  }
+
+  saveOperatingHours(): void {
+    this.hoursError.set(null);
+    this.hoursSuccess.set(null);
+    this.isSavingHours.set(true);
+    this.settingsService.updateAdminOperatingHours(this.operatingHours()).subscribe({
+      next: (saved) => {
+        this.isSavingHours.set(false);
+        this.operatingHours.set(saved);
+        this.hoursSuccess.set('Weekly operating hours updated successfully!');
+      },
+      error: (err) => {
+        this.isSavingHours.set(false);
+        this.hoursError.set(err?.error?.message || 'Failed to save operating hours.');
       },
     });
   }

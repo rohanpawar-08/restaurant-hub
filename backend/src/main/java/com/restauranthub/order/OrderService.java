@@ -47,6 +47,38 @@ public class OrderService {
     private final UserRepository userRepository;
     private final RestaurantSettingsService settingsService;
     private final OrderStatusManager orderStatusManager;
+    private final com.restauranthub.serviceability.RestaurantAvailabilityService availabilityService;
+    private final java.time.Clock clock;
+
+    @org.springframework.beans.factory.annotation.Autowired
+    public OrderService(
+            OrderRepository orderRepository,
+            FoodRepository foodRepository,
+            UserRepository userRepository,
+            RestaurantSettingsService settingsService,
+            OrderStatusManager orderStatusManager,
+            com.restauranthub.serviceability.RestaurantAvailabilityService availabilityService,
+            java.time.Clock clock
+    ) {
+        this.orderRepository = orderRepository;
+        this.foodRepository = foodRepository;
+        this.userRepository = userRepository;
+        this.settingsService = settingsService;
+        this.orderStatusManager = orderStatusManager;
+        this.availabilityService = availabilityService;
+        this.clock = clock;
+    }
+
+    public OrderService(
+            OrderRepository orderRepository,
+            FoodRepository foodRepository,
+            UserRepository userRepository,
+            RestaurantSettingsService settingsService,
+            OrderStatusManager orderStatusManager,
+            com.restauranthub.serviceability.RestaurantAvailabilityService availabilityService
+    ) {
+        this(orderRepository, foodRepository, userRepository, settingsService, orderStatusManager, availabilityService, java.time.Clock.systemDefaultZone());
+    }
 
     public OrderService(
             OrderRepository orderRepository,
@@ -55,11 +87,7 @@ public class OrderService {
             RestaurantSettingsService settingsService,
             OrderStatusManager orderStatusManager
     ) {
-        this.orderRepository = orderRepository;
-        this.foodRepository = foodRepository;
-        this.userRepository = userRepository;
-        this.settingsService = settingsService;
-        this.orderStatusManager = orderStatusManager;
+        this(orderRepository, foodRepository, userRepository, settingsService, orderStatusManager, null, java.time.Clock.systemDefaultZone());
     }
 
     private static final java.security.SecureRandom SECURE_RANDOM = new java.security.SecureRandom();
@@ -161,6 +189,10 @@ public class OrderService {
             order.addItem(orderItem);
         }
 
+        if (availabilityService != null) {
+            availabilityService.validateOrderPlacement(delivery.pincode(), subtotal);
+        }
+
         BigDecimal deliveryFee = calculateDeliveryFee(subtotal, settings);
         BigDecimal total = subtotal.add(deliveryFee).setScale(2, RoundingMode.HALF_UP);
 
@@ -168,7 +200,7 @@ public class OrderService {
         order.setDeliveryFee(deliveryFee);
         order.setTotal(total);
 
-        LocalDateTime now = LocalDateTime.now();
+        LocalDateTime now = LocalDateTime.now(clock != null ? clock : java.time.Clock.systemDefaultZone());
         order.setConfirmedAt(now);
         OrderStatusHistory initialHistory = new OrderStatusHistory(
                 order,
@@ -217,7 +249,7 @@ public class OrderService {
             );
         }
 
-        LocalDateTime now = LocalDateTime.now();
+        LocalDateTime now = LocalDateTime.now(clock != null ? clock : java.time.Clock.systemDefaultZone());
         order.setStatus(OrderStatus.CANCELLED);
         order.setCancellationReason(trimmedReason);
         order.setCancelledAt(now);

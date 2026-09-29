@@ -13,6 +13,12 @@ describe('AdminSettings', () => {
     updateSettings: ReturnType<typeof vi.fn>;
     checkMediaStatus: ReturnType<typeof vi.fn>;
     uploadMedia: ReturnType<typeof vi.fn>;
+    getAdminServiceablePincodes: ReturnType<typeof vi.fn>;
+    createServiceablePincode: ReturnType<typeof vi.fn>;
+    toggleServiceablePincode: ReturnType<typeof vi.fn>;
+    deleteServiceablePincode: ReturnType<typeof vi.fn>;
+    getAdminOperatingHours: ReturnType<typeof vi.fn>;
+    updateAdminOperatingHours: ReturnType<typeof vi.fn>;
   };
 
   const mockSettings: RestaurantSettings = {
@@ -31,6 +37,8 @@ describe('AdminSettings', () => {
     deliveryFee: 40,
     freeDeliveryThreshold: 500,
     estimatedDeliveryMinutes: 35,
+    minimumOrderAmount: 150,
+    timezone: 'Asia/Kolkata',
     gstin: '29ABCDE1234F1Z5',
     fssaiNumber: '11521000000001',
     openingTime: '09:00:00',
@@ -48,6 +56,12 @@ describe('AdminSettings', () => {
       updateSettings: vi.fn().mockReturnValue(of(mockSettings)),
       checkMediaStatus: vi.fn().mockReturnValue(of({ available: true, provider: 'LOCAL', configured: true })),
       uploadMedia: vi.fn().mockReturnValue(of({ url: '/media/logo/new-logo.png', publicId: 'logo/new-logo.png' })),
+      getAdminServiceablePincodes: vi.fn().mockReturnValue(of([{ id: 1, pincode: '400001', active: true }])),
+      createServiceablePincode: vi.fn().mockReturnValue(of({ id: 2, pincode: '416001', active: true })),
+      toggleServiceablePincode: vi.fn().mockReturnValue(of({ id: 1, pincode: '400001', active: false })),
+      deleteServiceablePincode: vi.fn().mockReturnValue(of(undefined)),
+      getAdminOperatingHours: vi.fn().mockReturnValue(of([{ id: 1, dayOfWeek: 'MONDAY', openTime: '09:00:00', closeTime: '23:00:00', closed: false }])),
+      updateAdminOperatingHours: vi.fn().mockReturnValue(of([{ id: 1, dayOfWeek: 'MONDAY', openTime: '10:00:00', closeTime: '22:00:00', closed: false }])),
     };
 
     await TestBed.configureTestingModule({
@@ -138,5 +152,77 @@ describe('AdminSettings', () => {
 
     expect(settingsServiceMock.uploadMedia).toHaveBeenCalledWith(file, 'HERO');
     expect(component.settingsForm.get('heroImageUrl')?.value).toBe('/media/hero/new-hero.webp');
+  });
+
+  it('should validate minimum order amount in form', () => {
+    const minOrderControl = component.settingsForm.get('minimumOrderAmount');
+    expect(minOrderControl?.value).toBe(150);
+    expect(minOrderControl?.valid).toBe(true);
+
+    minOrderControl?.setValue(-10);
+    expect(minOrderControl?.valid).toBe(false);
+
+    minOrderControl?.setValue(200);
+    expect(minOrderControl?.valid).toBe(true);
+
+    component.onSubmit();
+    expect(settingsServiceMock.updateSettings).toHaveBeenCalledWith(
+      expect.objectContaining({ minimumOrderAmount: 200 })
+    );
+  });
+
+  it('should manage serviceable PIN codes (add, toggle, delete) and handle duplicate error', () => {
+    expect(component.serviceablePincodes().length).toBe(1);
+    expect(component.serviceablePincodes()[0].pincode).toBe('400001');
+
+    // Add PIN invalid length
+    component.newPincode.set('123');
+    component.addPincode();
+    expect(component.pincodeError()).toContain('exactly 6 digits');
+
+    // Add PIN valid
+    component.newPincode.set('416001');
+    component.addPincode();
+    expect(settingsServiceMock.createServiceablePincode).toHaveBeenCalledWith('416001', true);
+    expect(component.serviceablePincodes().length).toBe(2);
+    expect(component.pincodeSuccess()).toContain('added successfully');
+
+    // Duplicate PIN error simulation
+    settingsServiceMock.createServiceablePincode.mockReturnValue(
+      throwError(() => ({ error: { message: 'PIN code 416001 is already configured.' } }))
+    );
+    component.newPincode.set('416001');
+    component.addPincode();
+    expect(component.pincodeError()).toBe('PIN code 416001 is already configured.');
+
+    // Toggle PIN status
+    component.togglePincode(1);
+    expect(settingsServiceMock.toggleServiceablePincode).toHaveBeenCalledWith(1);
+    expect(component.serviceablePincodes().find((p) => p.id === 1)?.active).toBe(false);
+
+    // Delete PIN
+    component.deletePincode(1);
+    expect(settingsServiceMock.deleteServiceablePincode).toHaveBeenCalledWith(1);
+    expect(component.serviceablePincodes().find((p) => p.id === 1)).toBeUndefined();
+  });
+
+  it('should manage weekly operating hours and toggle closed days', () => {
+    expect(component.operatingHours().length).toBe(1);
+    expect(component.operatingHours()[0].dayOfWeek).toBe('MONDAY');
+
+    // Toggle closed
+    component.updateHourField(0, 'closed', true);
+    expect(component.operatingHours()[0].closed).toBe(true);
+
+    // Change open and close time
+    component.updateHourField(0, 'openTime', '10:00');
+    component.updateHourField(0, 'closeTime', '22:00');
+    expect(component.operatingHours()[0].openTime).toBe('10:00:00');
+    expect(component.operatingHours()[0].closeTime).toBe('22:00:00');
+
+    // Save hours
+    component.saveOperatingHours();
+    expect(settingsServiceMock.updateAdminOperatingHours).toHaveBeenCalled();
+    expect(component.hoursSuccess()?.toLowerCase()).toContain('operating hours updated successfully');
   });
 });

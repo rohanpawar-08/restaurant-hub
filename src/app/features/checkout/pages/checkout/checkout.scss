@@ -146,6 +146,39 @@
 .btn-spinner { width: 14px; height: 14px; border: 2px solid rgba(255,255,255,.3); border-top-color: $white; border-radius: 50%; animation: spin .7s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
 
+.pincode-input-wrapper {
+  position: relative; display: flex; align-items: center;
+  .pincode-inline-spinner { position: absolute; right: .75rem; .inline-spinner { border-color: #cbd5e1; border-top-color: $primary-color; } }
+}
+
+.pincode-status-box {
+  margin-top: .4rem; padding: .5rem .65rem; border-radius: $radius-sm; background: #f8fafc; border: 1px solid #e2e8f0; display: flex; flex-direction: column; gap: .35rem; font-size: .75rem;
+  &.serviceable { border-color: #bbf7d0; background: #f0fdf4; }
+  &.unserviceable { border-color: #fecaca; background: #fef2f2; }
+  .status-badge {
+    display: flex; align-items: center; gap: .35rem; font-weight: 600;
+    &.success { color: #166534; }
+    &.error { color: #991b1b; }
+  }
+  .status-alert.warning { color: #92400e; font-weight: 500; }
+  .delivery-metrics {
+    display: flex; flex-wrap: wrap; gap: .35rem; margin-top: .15rem;
+    .metric-pill { background: rgba(0,0,0,.05); padding: .15rem .4rem; border-radius: $radius-sm; font-size: .68rem; color: $text-dark; font-weight: 500; }
+  }
+}
+
+.minimum-order-banner, .restaurant-closed-banner, .unserviceable-banner {
+  margin-top: .65rem; padding: .55rem .75rem; border-radius: $radius-md; display: flex; align-items: flex-start; gap: .5rem; font-size: .78rem;
+  strong { display: block; font-size: .8rem; margin-bottom: .1rem; }
+  p { margin: 0; }
+}
+.minimum-order-banner { background: #fffbeb; border: 1px solid #fde68a; color: #92400e; }
+.restaurant-closed-banner, .unserviceable-banner { background: #fef2f2; border: 1px solid #fecaca; color: #991b1b; }
+
+.mobile-rule-hint {
+  font-size: .78rem; font-weight: 600; color: #b45309; background: #fffbeb; padding: .4rem .6rem; border-radius: $radius-sm; margin-bottom: .4rem; text-align: center;
+}
+
 @media (max-width: 960px) {
   .checkout-layout { grid-template-columns: 1fr; }
   .summary-aside { position: static; order: 2; }

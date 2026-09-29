@@ -338,6 +338,22 @@
 
         <div class="form-row">
           <div class="form-group flex-1">
+            <label for="minimumOrderAmount" class="form-label">Minimum Order Amount (₹) <span class="req">*</span></label>
+            <input
+              id="minimumOrderAmount"
+              type="number"
+              step="1"
+              min="0"
+              class="form-control"
+              formControlName="minimumOrderAmount"
+              placeholder="0"
+            />
+            @if (settingsForm.get('minimumOrderAmount')?.touched && settingsForm.get('minimumOrderAmount')?.invalid) {
+              <span class="field-error">Minimum order amount cannot be negative.</span>
+            }
+          </div>
+
+          <div class="form-group flex-1">
             <label for="currencyCode" class="form-label">Currency Code <span class="req">*</span></label>
             <input
               id="currencyCode"
@@ -586,6 +602,198 @@
             <input type="checkbox" formControlName="acceptingOrders" />
             <span class="slider"></span>
           </label>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 9: Serviceable PIN Codes -->
+    <section class="settings-card" aria-labelledby="pincodes-heading">
+      <div class="card-header">
+        <span class="section-badge">9</span>
+        <div>
+          <h2 id="pincodes-heading" class="card-title">Serviceable Delivery PIN Codes</h2>
+          <p class="card-desc">Define which 6-digit PIN codes are eligible for customer delivery.</p>
+        </div>
+      </div>
+
+      <div class="card-body">
+        @if (pincodeError()) {
+          <div class="alert alert-danger mb-3" role="alert">
+            {{ pincodeError() }}
+          </div>
+        }
+        @if (pincodeSuccess()) {
+          <div class="alert alert-success mb-3" role="alert">
+            {{ pincodeSuccess() }}
+          </div>
+        }
+
+        <!-- Add PIN code input group -->
+        <div class="pincode-add-row">
+          <div class="pincode-input-col">
+            <input
+              type="text"
+              class="form-control"
+              placeholder="Enter 6-digit PIN code (e.g. 416001)"
+              maxlength="6"
+              [value]="newPincode()"
+              (input)="newPincode.set($any($event.target).value)"
+              (keydown.enter)="$event.preventDefault(); addPincode()"
+            />
+          </div>
+          <button
+            type="button"
+            class="btn-primary btn-add-pincode"
+            [disabled]="isAddingPincode() || !newPincode() || newPincode().length !== 6"
+            (click)="addPincode()"
+          >
+            @if (isAddingPincode()) {
+              <span class="spinner-sm" aria-hidden="true"></span>
+              <span>Adding...</span>
+            } @else {
+              <span>+ Add Serviceable PIN</span>
+            }
+          </button>
+        </div>
+
+        <!-- PIN list table -->
+        <div class="pincode-table-wrapper">
+          <table class="settings-table">
+            <thead>
+              <tr>
+                <th>PIN Code</th>
+                <th>Status</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (pin of serviceablePincodes(); track pin.id) {
+                <tr>
+                  <td>
+                    <span class="pincode-pill">{{ pin.pincode }}</span>
+                  </td>
+                  <td>
+                    <button
+                      type="button"
+                      class="badge-toggle"
+                      [class.badge-active]="pin.active"
+                      [class.badge-inactive]="!pin.active"
+                      (click)="togglePincode(pin.id)"
+                      title="Click to toggle active status"
+                    >
+                      {{ pin.active ? 'Active' : 'Inactive' }}
+                    </button>
+                  </td>
+                  <td>
+                    <button
+                      type="button"
+                      class="btn-action-delete"
+                      (click)="deletePincode(pin.id)"
+                      title="Remove PIN code"
+                    >
+                      Delete
+                    </button>
+                  </td>
+                </tr>
+              } @empty {
+                <tr>
+                  <td colspan="3" class="text-center text-muted py-3">
+                    No serviceable PIN codes configured yet. Add your first delivery PIN above.
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 10: Weekly Operating Hours Editor -->
+    <section class="settings-card" aria-labelledby="hours-heading">
+      <div class="card-header">
+        <span class="section-badge">10</span>
+        <div>
+          <h2 id="hours-heading" class="card-title">Weekly Operating Hours Schedule</h2>
+          <p class="card-desc">Configure business hours and closed days for each day of the week.</p>
+        </div>
+      </div>
+
+      <div class="card-body">
+        @if (hoursError()) {
+          <div class="alert alert-danger mb-3" role="alert">
+            {{ hoursError() }}
+          </div>
+        }
+        @if (hoursSuccess()) {
+          <div class="alert alert-success mb-3" role="alert">
+            {{ hoursSuccess() }}
+          </div>
+        }
+
+        <div class="hours-table-wrapper">
+          <table class="settings-table hours-table">
+            <thead>
+              <tr>
+                <th>Day</th>
+                <th>Status</th>
+                <th>Open Time</th>
+                <th>Close Time</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (hour of operatingHours(); track hour.dayOfWeek; let idx = $index) {
+                <tr [class.day-closed]="hour.closed">
+                  <td class="day-name">
+                    <strong>{{ hour.dayOfWeek }}</strong>
+                  </td>
+                  <td>
+                    <label class="closed-toggle-label">
+                      <input
+                        type="checkbox"
+                        [checked]="hour.closed"
+                        (change)="updateHourField(idx, 'closed', $any($event.target).checked)"
+                      />
+                      <span>{{ hour.closed ? 'Closed' : 'Open' }}</span>
+                    </label>
+                  </td>
+                  <td>
+                    <input
+                      type="time"
+                      class="form-control time-input"
+                      [value]="hour.openTime ? hour.openTime.substring(0, 5) : '09:00'"
+                      [disabled]="hour.closed"
+                      (change)="updateHourField(idx, 'openTime', $any($event.target).value)"
+                    />
+                  </td>
+                  <td>
+                    <input
+                      type="time"
+                      class="form-control time-input"
+                      [value]="hour.closeTime ? hour.closeTime.substring(0, 5) : '23:00'"
+                      [disabled]="hour.closed"
+                      (change)="updateHourField(idx, 'closeTime', $any($event.target).value)"
+                    />
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+
+        <div class="hours-actions-bar">
+          <button
+            type="button"
+            class="btn-primary btn-save-hours"
+            [disabled]="isSavingHours()"
+            (click)="saveOperatingHours()"
+          >
+            @if (isSavingHours()) {
+              <span class="spinner-sm" aria-hidden="true"></span>
+              <span>Saving Hours...</span>
+            } @else {
+              <span>💾 Save Weekly Schedule</span>
+            }
+          </button>
         </div>
       </div>
     </section>

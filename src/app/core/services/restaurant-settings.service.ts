@@ -1,11 +1,14 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { Title } from '@angular/platform-browser';
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable, catchError, of, tap } from 'rxjs';
 import {
   MediaStatusResponse,
   MediaUploadResponse,
+  OperatingHour,
+  RestaurantAvailability,
   RestaurantSettings,
+  ServiceablePincode,
   UpdateRestaurantSettingsPayload,
 } from '../../shared/models/restaurant-settings.model';
 
@@ -68,6 +71,12 @@ export class RestaurantSettingsService {
   readonly fssaiNumber = computed(() => this.settings()?.fssaiNumber || null);
   readonly openingTime = computed(() => this.settings()?.openingTime || null);
   readonly closingTime = computed(() => this.settings()?.closingTime || null);
+  readonly minimumOrderAmount = computed(
+    () => this.settings()?.minimumOrderAmount ?? 0
+  );
+  readonly timezone = computed(
+    () => this.settings()?.timezone || 'Asia/Kolkata'
+  );
 
   constructor() {
     this.loadSettings();
@@ -146,6 +155,78 @@ export class RestaurantSettingsService {
       '/api/v1/admin/media/images',
       formData
     );
+  }
+
+  /**
+   * Checks real-time restaurant availability, optionally evaluating a customer pincode.
+   */
+  checkAvailability(pincode?: string): Observable<RestaurantAvailability> {
+    let params = new HttpParams();
+    if (pincode?.trim()) {
+      params = params.set('pincode', pincode.trim());
+    }
+    return this.http.get<RestaurantAvailability>('/api/v1/restaurant/availability', { params });
+  }
+
+  /**
+   * Fetches the public weekly operating hours schedule.
+   */
+  getOperatingHours(): Observable<OperatingHour[]> {
+    return this.http.get<OperatingHour[]>('/api/v1/restaurant/operating-hours');
+  }
+
+  /**
+   * Admin: Fetches all configured serviceable PIN codes.
+   */
+  getAdminServiceablePincodes(): Observable<ServiceablePincode[]> {
+    return this.http.get<ServiceablePincode[]>('/api/v1/admin/serviceable-pincodes');
+  }
+
+  /**
+   * Admin: Creates a new serviceable PIN code.
+   */
+  createServiceablePincode(pincode: string, active: boolean = true): Observable<ServiceablePincode> {
+    return this.http.post<ServiceablePincode>('/api/v1/admin/serviceable-pincodes', {
+      pincode: pincode.trim(),
+      active,
+    });
+  }
+
+  /**
+   * Admin: Updates an existing serviceable PIN code's active status.
+   */
+  updateServiceablePincode(id: number, active: boolean): Observable<ServiceablePincode> {
+    return this.http.put<ServiceablePincode>(`/api/v1/admin/serviceable-pincodes/${id}`, {
+      active,
+    });
+  }
+
+  /**
+   * Admin: Toggles active status of a serviceable PIN code.
+   */
+  toggleServiceablePincode(id: number): Observable<ServiceablePincode> {
+    return this.http.patch<ServiceablePincode>(`/api/v1/admin/serviceable-pincodes/${id}/toggle`, {});
+  }
+
+  /**
+   * Admin: Deletes a serviceable PIN code.
+   */
+  deleteServiceablePincode(id: number): Observable<void> {
+    return this.http.delete<void>(`/api/v1/admin/serviceable-pincodes/${id}`);
+  }
+
+  /**
+   * Admin: Fetches operating hours configuration.
+   */
+  getAdminOperatingHours(): Observable<OperatingHour[]> {
+    return this.http.get<OperatingHour[]>('/api/v1/admin/operating-hours');
+  }
+
+  /**
+   * Admin: Updates weekly operating hours configuration.
+   */
+  updateAdminOperatingHours(hours: OperatingHour[]): Observable<OperatingHour[]> {
+    return this.http.put<OperatingHour[]>('/api/v1/admin/operating-hours', hours);
   }
 
   /**

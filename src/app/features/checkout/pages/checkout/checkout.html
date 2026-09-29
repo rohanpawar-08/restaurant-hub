@@ -197,22 +197,64 @@
                   <label for="pincode" class="form-label">
                     PIN Code <span class="required-star" aria-hidden="true">*</span>
                   </label>
-                  <input
-                    id="pincode"
-                    type="text"
-                    formControlName="pincode"
-                    class="form-control"
-                    [class.is-invalid]="isFieldInvalid('pincode')"
-                    placeholder="416001"
-                    maxlength="6"
-                    autocomplete="postal-code"
-                    [attr.aria-invalid]="isFieldInvalid('pincode')"
-                    [attr.aria-describedby]="isFieldInvalid('pincode') ? 'pincode-error' : null"
-                  />
+                  <div class="pincode-input-wrapper">
+                    <input
+                      id="pincode"
+                      type="text"
+                      formControlName="pincode"
+                      class="form-control"
+                      [class.is-invalid]="isFieldInvalid('pincode')"
+                      placeholder="416001"
+                      maxlength="6"
+                      autocomplete="postal-code"
+                      [attr.aria-invalid]="isFieldInvalid('pincode')"
+                      [attr.aria-describedby]="isFieldInvalid('pincode') ? 'pincode-error' : null"
+                    />
+                    @if (availabilityLoading()) {
+                      <div class="pincode-inline-spinner" title="Checking PIN availability...">
+                        <span class="btn-spinner inline-spinner" aria-hidden="true"></span>
+                      </div>
+                    }
+                  </div>
                   @if (isFieldInvalid('pincode')) {
                     <p id="pincode-error" class="error-msg" role="alert">
                       {{ getFieldError('pincode') }}
                     </p>
+                  }
+
+                  <!-- PIN Serviceability Feedback -->
+                  @if (checkoutForm.get('pincode')?.valid && !availabilityLoading() && availability()) {
+                    <div
+                      class="pincode-status-box"
+                      [class.serviceable]="isPincodeServiceable()"
+                      [class.unserviceable]="isPincodeServiceable() === false"
+                    >
+                      @if (isPincodeServiceable()) {
+                        <div class="status-badge success">
+                          <span class="badge-icon" aria-hidden="true">✓</span>
+                          <span>Delivery available for <strong>{{ checkoutForm.get('pincode')?.value }}</strong></span>
+                        </div>
+                      } @else if (isPincodeServiceable() === false) {
+                        <div class="status-badge error">
+                          <span class="badge-icon" aria-hidden="true">✕</span>
+                          <span>Delivery is not available for PIN code <strong>{{ checkoutForm.get('pincode')?.value }}</strong></span>
+                        </div>
+                      }
+
+                      @if (!isRestaurantOpen()) {
+                        <div class="status-alert warning">
+                          <span class="alert-icon" aria-hidden="true">🕒</span>
+                          <span>Restaurant is currently closed.</span>
+                        </div>
+                      }
+
+                      <div class="delivery-metrics">
+                        <span class="metric-pill">Min Order: {{ minimumOrderAmount() | currency: 'INR' : 'symbol' : '1.0-0' }}</span>
+                        <span class="metric-pill">Fee: {{ dynamicDeliveryFee() | currency: 'INR' : 'symbol' : '1.0-0' }}</span>
+                        <span class="metric-pill">Free over: {{ dynamicFreeDeliveryThreshold() | currency: 'INR' : 'symbol' : '1.0-0' }}</span>
+                        <span class="metric-pill">Est: ~{{ estimatedDeliveryMinutes() }} min</span>
+                      </div>
+                    </div>
                   }
                 </div>
 
@@ -299,10 +341,15 @@
 
             <!-- Mobile Place Order button anchor for responsive layout -->
             <div class="mobile-action-bar">
+              @if (amountNeededForMinimum() > 0) {
+                <div class="mobile-rule-hint">
+                  Add {{ amountNeededForMinimum() | currency: 'INR' : 'symbol' : '1.0-2' }} more to reach the minimum order.
+                </div>
+              }
               <button
                 type="submit"
                 class="place-order-btn"
-                [disabled]="checkoutForm.invalid || isSubmitting() || selectedPaymentMethod() !== 'cod' || !isAcceptingOrders()"
+                [disabled]="!canPlaceOrder()"
               >
                 @if (isSubmitting()) {
                   <span class="btn-spinner" aria-hidden="true"></span>
@@ -385,12 +432,43 @@
               </div>
             </div>
 
+            <!-- Operating Rules Alerts -->
+            @if (amountNeededForMinimum() > 0) {
+              <div class="minimum-order-banner" role="alert">
+                <span class="warning-icon" aria-hidden="true">⚠️</span>
+                <div class="banner-text">
+                  <strong>Minimum Order Not Met</strong>
+                  <p>Add {{ amountNeededForMinimum() | currency: 'INR' : 'symbol' : '1.0-2' }} more to reach the minimum order.</p>
+                </div>
+              </div>
+            }
+
+            @if (!isRestaurantOpen()) {
+              <div class="restaurant-closed-banner" role="alert">
+                <span class="warning-icon" aria-hidden="true">🕒</span>
+                <div class="banner-text">
+                  <strong>Restaurant Closed</strong>
+                  <p>We are currently closed according to our weekly schedule.</p>
+                </div>
+              </div>
+            }
+
+            @if (isPincodeServiceable() === false && checkoutForm.get('pincode')?.valid) {
+              <div class="unserviceable-banner" role="alert">
+                <span class="warning-icon" aria-hidden="true">📍</span>
+                <div class="banner-text">
+                  <strong>Delivery Unavailable</strong>
+                  <p>Delivery is not available for PIN code {{ checkoutForm.get('pincode')?.value }}.</p>
+                </div>
+              </div>
+            }
+
             <!-- Desktop Place Order Button -->
             <div class="desktop-action-bar">
               <button
                 type="button"
                 class="place-order-btn"
-                [disabled]="checkoutForm.invalid || isSubmitting() || selectedPaymentMethod() !== 'cod' || !isAcceptingOrders()"
+                [disabled]="!canPlaceOrder()"
                 (click)="onSubmit()"
               >
                 @if (isSubmitting()) {

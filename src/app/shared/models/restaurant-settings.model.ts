@@ -13,11 +13,13 @@ export interface RestaurantSettings {
   currencySymbol: string;
   deliveryFee: number;
   freeDeliveryThreshold: number;
+  minimumOrderAmount?: number;
   estimatedDeliveryMinutes: number;
   gstin?: string | null;
   fssaiNumber?: string | null;
   openingTime?: string | null;
   closingTime?: string | null;
+  timezone?: string | null;
   acceptingOrders: boolean;
   logoUrl?: string | null;
   heroImageUrl?: string | null;
@@ -39,16 +41,46 @@ export interface UpdateRestaurantSettingsPayload {
   currencySymbol: string;
   deliveryFee: number;
   freeDeliveryThreshold: number;
+  minimumOrderAmount?: number;
   estimatedDeliveryMinutes: number;
   gstin?: string | null;
   fssaiNumber?: string | null;
   openingTime?: string | null;
   closingTime?: string | null;
+  timezone?: string | null;
   acceptingOrders: boolean;
   logoUrl?: string | null;
   heroImageUrl?: string | null;
   primaryColor?: string | null;
   secondaryColor?: string | null;
+}
+
+export interface RestaurantAvailability {
+  acceptingOrders: boolean;
+  currentlyOpen: boolean;
+  pincodeServiceable: boolean | null;
+  canPlaceOrder: boolean;
+  minimumOrderAmount: number;
+  deliveryFee: number;
+  freeDeliveryThreshold: number;
+  estimatedDeliveryMinutes: number;
+  message: string;
+}
+
+export interface ServiceablePincode {
+  id: number;
+  pincode: string;
+  active: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface OperatingHour {
+  id?: number;
+  dayOfWeek: string;
+  openTime: string | null;
+  closeTime: string | null;
+  closed: boolean;
 }
 
 export interface MediaUploadResponse {

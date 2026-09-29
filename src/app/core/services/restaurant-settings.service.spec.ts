@@ -146,4 +146,79 @@ describe('RestaurantSettingsService', () => {
       publicId: 'food/5c64b94c-7abd.jpg',
     });
   });
+
+  it('should check restaurant availability with optional pincode', () => {
+    service.checkAvailability('416001').subscribe((res) => {
+      expect(res.pincodeServiceable).toBe(true);
+      expect(res.currentlyOpen).toBe(true);
+      expect(res.canPlaceOrder).toBe(true);
+      expect(res.minimumOrderAmount).toBe(150);
+    });
+
+    const req = httpMock.expectOne((r) => r.url === '/api/v1/restaurant/availability' && r.params.get('pincode') === '416001');
+    expect(req.request.method).toBe('GET');
+    req.flush({
+      acceptingOrders: true,
+      currentlyOpen: true,
+      pincodeServiceable: true,
+      canPlaceOrder: true,
+      minimumOrderAmount: 150,
+      deliveryFee: 40,
+      freeDeliveryThreshold: 500,
+      estimatedDeliveryMinutes: 35,
+      message: 'Delivery available to 416001',
+    });
+  });
+
+  it('should fetch public operating hours', () => {
+    service.getOperatingHours().subscribe((hours) => {
+      expect(hours.length).toBe(1);
+      expect(hours[0].dayOfWeek).toBe('MONDAY');
+    });
+
+    const req = httpMock.expectOne('/api/v1/restaurant/operating-hours');
+    expect(req.request.method).toBe('GET');
+    req.flush([{ id: 1, dayOfWeek: 'MONDAY', openTime: '09:00', closeTime: '23:00', closed: false }]);
+  });
+
+  it('should manage admin serviceable pincodes (CRUD + toggle)', () => {
+    service.getAdminServiceablePincodes().subscribe((list) => {
+      expect(list.length).toBe(1);
+    });
+    const getReq = httpMock.expectOne('/api/v1/admin/serviceable-pincodes');
+    expect(getReq.request.method).toBe('GET');
+    getReq.flush([{ id: 1, pincode: '400001', active: true }]);
+
+    service.createServiceablePincode('416001', true).subscribe((pin) => {
+      expect(pin.pincode).toBe('416001');
+    });
+    const postReq = httpMock.expectOne('/api/v1/admin/serviceable-pincodes');
+    expect(postReq.request.method).toBe('POST');
+    expect(postReq.request.body).toEqual({ pincode: '416001', active: true });
+    postReq.flush({ id: 2, pincode: '416001', active: true });
+
+    service.toggleServiceablePincode(2).subscribe((pin) => {
+      expect(pin.active).toBe(false);
+    });
+    const toggleReq = httpMock.expectOne('/api/v1/admin/serviceable-pincodes/2/toggle');
+    expect(toggleReq.request.method).toBe('PATCH');
+    toggleReq.flush({ id: 2, pincode: '416001', active: false });
+
+    service.deleteServiceablePincode(2).subscribe();
+    const deleteReq = httpMock.expectOne('/api/v1/admin/serviceable-pincodes/2');
+    expect(deleteReq.request.method).toBe('DELETE');
+    deleteReq.flush(null);
+  });
+
+  it('should update admin operating hours', () => {
+    const payload = [{ id: 1, dayOfWeek: 'MONDAY', openTime: '10:00', closeTime: '22:00', closed: false }];
+    service.updateAdminOperatingHours(payload).subscribe((res) => {
+      expect(res[0].openTime).toBe('10:00');
+    });
+
+    const req = httpMock.expectOne('/api/v1/admin/operating-hours');
+    expect(req.request.method).toBe('PUT');
+    expect(req.request.body).toEqual(payload);
+    req.flush(payload);
+  });
 });

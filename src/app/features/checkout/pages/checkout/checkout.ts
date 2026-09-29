@@ -1,13 +1,16 @@
-import { Component, computed, inject, OnInit, signal } from '@angular/core';
+import { Component, computed, inject, OnDestroy, OnInit, signal } from '@angular/core';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { CurrencyPipe } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
+import { Subscription } from 'rxjs';
+import { debounceTime, distinctUntilChanged } from 'rxjs/operators';
 import { CartService } from '../../../../core/services/cart.service';
 import { OrderService } from '../../../../core/services/order.service';
 import { AuthService } from '../../../../core/services/auth.service';
 import { RestaurantSettingsService } from '../../../../core/services/restaurant-settings.service';
 import { PaymentMethod, PaymentOption } from '../../../../shared/models/checkout.model';
 import { CreateOrderApiRequest } from '../../../../core/api/models/order-api.model';
+import { RestaurantAvailability } from '../../../../shared/models/restaurant-settings.model';
 
 @Component({
   selector: 'app-checkout',
@@ -16,13 +19,14 @@ import { CreateOrderApiRequest } from '../../../../core/api/models/order-api.mod
   templateUrl: './checkout.html',
   styleUrl: './checkout.scss',
 })
-export class Checkout implements OnInit {
+export class Checkout implements OnInit, OnDestroy {
   private readonly fb = inject(FormBuilder);
   readonly cartService = inject(CartService);
   private readonly orderService = inject(OrderService);
   private readonly authService = inject(AuthService);
   private readonly settingsService = inject(RestaurantSettingsService);
   private readonly router = inject(Router);
+  private readonly subs = new Subscription();
 
   /** Direct cart signals */
   readonly cartItems = this.cartService.cartItems;
@@ -32,6 +36,67 @@ export class Checkout implements OnInit {
   readonly grandTotal = this.cartService.grandTotal;
   readonly isEmpty = this.cartService.isEmpty;
   readonly isAcceptingOrders = this.settingsService.isAcceptingOrders;
+
+  /** Availability & Operating Rules state */
+  readonly availability = signal<RestaurantAvailability | null>(null);
+  readonly availabilityLoading = signal<boolean>(false);
+  readonly availabilityError = signal<string | null>(null);
+
+  readonly minimumOrderAmount = computed(() => {
+    return this.availability()?.minimumOrderAmount ?? (this.settingsService.minimumOrderAmount ? this.settingsService.minimumOrderAmount() : 0);
+  });
+
+  readonly amountNeededForMinimum = computed(() => {
+    const min = this.minimumOrderAmount();
+    const currentSubtotal = this.subtotal();
+    return currentSubtotal < min ? min - currentSubtotal : 0;
+  });
+
+  readonly isRestaurantOpen = computed(() => {
+    const avail = this.availability();
+    return avail ? avail.currentlyOpen : true;
+  });
+
+  readonly isPincodeServiceable = computed(() => {
+    const avail = this.availability();
+    return avail ? avail.pincodeServiceable : null;
+  });
+
+  readonly dynamicDeliveryFee = computed(() => {
+    return this.availability()?.deliveryFee ?? this.deliveryFee();
+  });
+
+  readonly dynamicFreeDeliveryThreshold = computed(() => {
+    return this.availability()?.freeDeliveryThreshold ?? (this.settingsService.freeDeliveryThreshold ? this.settingsService.freeDeliveryThreshold() : 500);
+  });
+
+  readonly estimatedDeliveryMinutes = computed(() => {
+    return this.availability()?.estimatedDeliveryMinutes ?? (this.settingsService.estimatedDeliveryMinutes ? this.settingsService.estimatedDeliveryMinutes() : 35);
+  });
+
+  readonly formValid = signal<boolean>(false);
+
+  readonly canPlaceOrder = computed(() => {
+    if (!this.formValid() || this.checkoutForm.invalid || this.isSubmitting() || this.selectedPaymentMethod() !== 'cod') {
+      return false;
+    }
+    if (!this.isAcceptingOrders()) {
+      return false;
+    }
+    if (this.availabilityLoading()) {
+      return false;
+    }
+    if (this.amountNeededForMinimum() > 0) {
+      return false;
+    }
+    const avail = this.availability();
+    if (avail) {
+      if (!avail.currentlyOpen || !avail.acceptingOrders || !avail.pincodeServiceable || !avail.canPlaceOrder) {
+        return false;
+      }
+    }
+    return true;
+  });
 
   /** Component state */
   readonly isSubmitting = signal(false);
@@ -105,6 +170,59 @@ export class Checkout implements OnInit {
         phone: user.phone || '',
       });
     }
+
+    // Form validation signal sync
+    this.formValid.set(this.checkoutForm.valid);
+    this.subs.add(
+      this.checkoutForm.statusChanges.subscribe(() => {
+        this.formValid.set(this.checkoutForm.valid);
+      })
+    );
+
+    // Initial availability lookup
+    this.checkAvailability();
+
+    // Debounced PIN lookup
+    const pinControl = this.checkoutForm.get('pincode');
+    if (pinControl) {
+      const pinSub = pinControl.valueChanges
+        .pipe(
+          debounceTime(350),
+          distinctUntilChanged()
+        )
+        .subscribe((val: string) => {
+          const pin = val?.trim() || '';
+          if (/^\d{6}$/.test(pin)) {
+            this.checkAvailability(pin);
+          } else {
+            this.checkAvailability();
+          }
+        });
+      this.subs.add(pinSub);
+    }
+  }
+
+  ngOnDestroy(): void {
+    this.subs.unsubscribe();
+  }
+
+  checkAvailability(pincode?: string): void {
+    if (typeof this.settingsService.checkAvailability !== 'function') {
+      return;
+    }
+    this.availabilityLoading.set(true);
+    this.availabilityError.set(null);
+
+    this.settingsService.checkAvailability(pincode).subscribe({
+      next: (res) => {
+        this.availabilityLoading.set(false);
+        this.availability.set(res);
+      },
+      error: () => {
+        this.availabilityLoading.set(false);
+        this.availabilityError.set('Unable to verify restaurant availability.');
+      },
+    });
   }
 
   /** Field validation helpers */
@@ -196,6 +314,25 @@ export class Checkout implements OnInit {
       return;
     }
 
+    const avail = this.availability();
+    if (avail) {
+      if (!avail.currentlyOpen) {
+        this.serverErrorMessage.set('Restaurant is currently closed.');
+        return;
+      }
+      if (avail.pincodeServiceable === false) {
+        this.serverErrorMessage.set(`Delivery is not available for PIN code ${this.checkoutForm.value.pincode}.`);
+        return;
+      }
+    }
+
+    if (this.amountNeededForMinimum() > 0) {
+      this.serverErrorMessage.set(
+        `Add ₹${this.amountNeededForMinimum().toFixed(2)} more to reach the minimum order.`
+      );
+      return;
+    }
+
     if (this.isEmpty()) {
       return;
     }
@@ -254,8 +391,9 @@ export class Checkout implements OnInit {
       },
       error: (err) => {
         this.isSubmitting.set(false);
+        const backendMsg = err.error?.message || err.message;
         this.serverErrorMessage.set(
-          err.message || 'Unable to complete your order. Please check your network and try again.'
+          backendMsg || 'Unable to complete your order. Please check your network and try again.'
         );
       },
     });

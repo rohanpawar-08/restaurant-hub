@@ -14,9 +14,16 @@ import org.springframework.transaction.annotation.Transactional;
 public class RestaurantSettingsService {
 
     private final RestaurantSettingsRepository settingsRepository;
+    private final java.time.Clock clock;
 
     public RestaurantSettingsService(RestaurantSettingsRepository settingsRepository) {
+        this(settingsRepository, java.time.Clock.systemDefaultZone());
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired
+    public RestaurantSettingsService(RestaurantSettingsRepository settingsRepository, java.time.Clock clock) {
         this.settingsRepository = settingsRepository;
+        this.clock = clock;
     }
 
     /**
@@ -56,17 +63,23 @@ public class RestaurantSettingsService {
         settings.setCurrencySymbol(request.currencySymbol().trim());
         settings.setDeliveryFee(request.deliveryFee());
         settings.setFreeDeliveryThreshold(request.freeDeliveryThreshold());
+        if (request.minimumOrderAmount() != null) {
+            settings.setMinimumOrderAmount(request.minimumOrderAmount());
+        }
         settings.setEstimatedDeliveryMinutes(request.estimatedDeliveryMinutes());
         settings.setGstin(request.gstin() != null && !request.gstin().isBlank() ? request.gstin().trim().toUpperCase() : null);
         settings.setFssaiNumber(request.fssaiNumber() != null && !request.fssaiNumber().isBlank() ? request.fssaiNumber().trim() : null);
         settings.setOpeningTime(request.openingTime());
         settings.setClosingTime(request.closingTime());
+        if (request.timezone() != null && !request.timezone().isBlank()) {
+            settings.setTimezone(request.timezone().trim());
+        }
         settings.setAcceptingOrders(request.acceptingOrders());
         settings.setLogoUrl(request.logoUrl() != null && !request.logoUrl().isBlank() ? request.logoUrl().trim() : null);
         settings.setHeroImageUrl(request.heroImageUrl() != null && !request.heroImageUrl().isBlank() ? request.heroImageUrl().trim() : null);
         settings.setPrimaryColor(request.primaryColor() != null && !request.primaryColor().isBlank() ? request.primaryColor().trim() : "#FF6B00");
         settings.setSecondaryColor(request.secondaryColor() != null && !request.secondaryColor().isBlank() ? request.secondaryColor().trim() : "#1E293B");
-        settings.setUpdatedAt(LocalDateTime.now());
+        settings.setUpdatedAt(LocalDateTime.now(clock));
 
         RestaurantSettings saved = settingsRepository.save(settings);
         return RestaurantSettingsResponse.fromEntity(saved);

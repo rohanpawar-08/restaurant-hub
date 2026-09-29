@@ -25,7 +25,10 @@ describe('Checkout', () => {
     isAcceptingOrders: ReturnType<typeof signal<boolean>>;
     deliveryFee: ReturnType<typeof signal<number>>;
     freeDeliveryThreshold: ReturnType<typeof signal<number>>;
+    estimatedDeliveryMinutes: ReturnType<typeof signal<number>>;
     currencySymbol: ReturnType<typeof signal<string>>;
+    minimumOrderAmount: ReturnType<typeof signal<number>>;
+    checkAvailability: ReturnType<typeof vi.fn>;
   };
 
   const mockFood: Food = {
@@ -75,7 +78,22 @@ describe('Checkout', () => {
       isAcceptingOrders: signal(true),
       deliveryFee: signal(40),
       freeDeliveryThreshold: signal(500),
+      estimatedDeliveryMinutes: signal(35),
       currencySymbol: signal('₹'),
+      minimumOrderAmount: signal(0),
+      checkAvailability: vi.fn().mockReturnValue(
+        of({
+          acceptingOrders: true,
+          currentlyOpen: true,
+          pincodeServiceable: true,
+          canPlaceOrder: true,
+          minimumOrderAmount: 0,
+          deliveryFee: 40,
+          freeDeliveryThreshold: 500,
+          estimatedDeliveryMinutes: 35,
+          message: 'Delivery available',
+        })
+      ),
     };
 
     await TestBed.configureTestingModule({
@@ -424,5 +442,194 @@ describe('Checkout', () => {
 
     expect(createOrderSpy).not.toHaveBeenCalled();
     expect(component.serverErrorMessage()).toContain('not accepting online orders');
+  });
+
+  it('should trigger PIN lookup with loading state on 6-digit input', async () => {
+    fixture = TestBed.createComponent(Checkout);
+    component = fixture.componentInstance;
+    fixture.detectChanges();
+
+    component.checkAvailability('416001');
+    expect(settingsServiceMock.checkAvailability).toHaveBeenCalledWith('416001');
+    expect(component.availability()?.pincodeServiceable).toBe(true);
+  });
+
+  it('should reflect serviceable and non-serviceable PIN codes and gate Place Order', async () => {
+    cartService.addToCart(mockFood);
+    fixture = TestBed.createComponent(Checkout);
+    component = fixture.componentInstance;
+    fixture.detectChanges();
+
+    component.checkoutForm.setValue({
+      recipientName: 'Rohan Pawar',
+      phone: '9876543210',
+      addressLine1: '123 MG Road',
+      addressLine2: '',
+      landmark: '',
+      city: 'Mumbai',
+      state: 'Maharashtra',
+      pincode: '999999',
+      deliveryInstructions: '',
+      paymentMethod: 'cod',
+    });
+
+    // Unserviceable PIN response
+    component.availability.set({
+      acceptingOrders: true,
+      currentlyOpen: true,
+      pincodeServiceable: false,
+      canPlaceOrder: false,
+      minimumOrderAmount: 0,
+      deliveryFee: 40,
+      freeDeliveryThreshold: 500,
+      estimatedDeliveryMinutes: 35,
+      message: 'Delivery is not available for PIN code 999999',
+    });
+    fixture.detectChanges();
+
+    expect(component.isPincodeServiceable()).toBe(false);
+    expect(component.canPlaceOrder()).toBe(false);
+
+    // Make serviceable
+    component.availability.set({
+      acceptingOrders: true,
+      currentlyOpen: true,
+      pincodeServiceable: true,
+      canPlaceOrder: true,
+      minimumOrderAmount: 0,
+      deliveryFee: 40,
+      freeDeliveryThreshold: 500,
+      estimatedDeliveryMinutes: 35,
+      message: 'Delivery available',
+    });
+    fixture.detectChanges();
+
+    expect(component.isPincodeServiceable()).toBe(true);
+    expect(component.canPlaceOrder()).toBe(true);
+  });
+
+  it('should disable Place Order and show warning when restaurant is closed', async () => {
+    cartService.addToCart(mockFood);
+    fixture = TestBed.createComponent(Checkout);
+    component = fixture.componentInstance;
+    fixture.detectChanges();
+
+    component.checkoutForm.setValue({
+      recipientName: 'Rohan Pawar',
+      phone: '9876543210',
+      addressLine1: '123 MG Road',
+      addressLine2: '',
+      landmark: '',
+      city: 'Mumbai',
+      state: 'Maharashtra',
+      pincode: '400001',
+      deliveryInstructions: '',
+      paymentMethod: 'cod',
+    });
+
+    component.availability.set({
+      acceptingOrders: true,
+      currentlyOpen: false,
+      pincodeServiceable: true,
+      canPlaceOrder: false,
+      minimumOrderAmount: 0,
+      deliveryFee: 40,
+      freeDeliveryThreshold: 500,
+      estimatedDeliveryMinutes: 35,
+      message: 'Restaurant is currently closed',
+    });
+    fixture.detectChanges();
+
+    expect(component.isRestaurantOpen()).toBe(false);
+    expect(component.canPlaceOrder()).toBe(false);
+  });
+
+  it('should calculate amount needed for minimum order and disable Place Order if not met', async () => {
+    cartService.addToCart(mockFood); // subtotal is 250
+    fixture = TestBed.createComponent(Checkout);
+    component = fixture.componentInstance;
+    fixture.detectChanges();
+
+    component.checkoutForm.setValue({
+      recipientName: 'Rohan Pawar',
+      phone: '9876543210',
+      addressLine1: '123 MG Road',
+      addressLine2: '',
+      landmark: '',
+      city: 'Mumbai',
+      state: 'Maharashtra',
+      pincode: '400001',
+      deliveryInstructions: '',
+      paymentMethod: 'cod',
+    });
+
+    component.availability.set({
+      acceptingOrders: true,
+      currentlyOpen: true,
+      pincodeServiceable: true,
+      canPlaceOrder: true,
+      minimumOrderAmount: 400,
+      deliveryFee: 40,
+      freeDeliveryThreshold: 500,
+      estimatedDeliveryMinutes: 35,
+      message: 'Available',
+    });
+    fixture.detectChanges();
+
+    expect(component.minimumOrderAmount()).toBe(400);
+    expect(component.amountNeededForMinimum()).toBe(150); // 400 - 250
+    expect(component.canPlaceOrder()).toBe(false);
+
+    // Satisfy minimum order
+    cartService.addToCart(mockFood); // subtotal is now 500
+    fixture.detectChanges();
+
+    expect(component.amountNeededForMinimum()).toBe(0);
+    expect(component.canPlaceOrder()).toBe(true);
+  });
+
+  it('should handle backend rejection after successful availability lookup when restaurant state changes', async () => {
+    cartService.addToCart(mockFood);
+    const createOrderSpy = vi
+      .spyOn(orderService, 'createOrder')
+      .mockReturnValue(throwError(() => ({ status: 409, error: { message: 'Restaurant is currently closed.' } })));
+
+    fixture = TestBed.createComponent(Checkout);
+    component = fixture.componentInstance;
+    fixture.detectChanges();
+
+    component.checkoutForm.setValue({
+      recipientName: 'Rohan Pawar',
+      phone: '9876543210',
+      addressLine1: '123 MG Road',
+      addressLine2: '',
+      landmark: '',
+      city: 'Mumbai',
+      state: 'Maharashtra',
+      pincode: '400001',
+      deliveryInstructions: '',
+      paymentMethod: 'cod',
+    });
+
+    component.availability.set({
+      acceptingOrders: true,
+      currentlyOpen: true,
+      pincodeServiceable: true,
+      canPlaceOrder: true,
+      minimumOrderAmount: 0,
+      deliveryFee: 40,
+      freeDeliveryThreshold: 500,
+      estimatedDeliveryMinutes: 35,
+      message: 'Available',
+    });
+    fixture.detectChanges();
+
+    expect(component.canPlaceOrder()).toBe(true);
+
+    component.onSubmit();
+
+    expect(createOrderSpy).toHaveBeenCalled();
+    expect(component.serverErrorMessage()).toBe('Restaurant is currently closed.');
+    expect(component.isSubmitting()).toBe(false);
   });
 });

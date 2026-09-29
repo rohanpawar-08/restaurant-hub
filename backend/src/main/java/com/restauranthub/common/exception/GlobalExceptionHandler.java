@@ -120,7 +120,7 @@ public class GlobalExceptionHandler {
 
     /**
      * Handles OrdersClosedException when an order is attempted while ordering is disabled.
-     * Maps to HTTP 400 Bad Request.
+     * Maps to HTTP 409 Conflict.
      */
     @ExceptionHandler(com.restauranthub.order.exception.OrdersClosedException.class)
     public ResponseEntity<ErrorResponse> handleOrdersClosedException(
@@ -128,6 +128,101 @@ public class GlobalExceptionHandler {
             HttpServletRequest request
     ) {
         log.warn("Order attempt blocked because restaurant is not accepting orders at [{}]: {}", request.getRequestURI(), ex.getMessage());
+        ErrorResponse errorResponse = ErrorResponse.of(
+                HttpStatus.CONFLICT.value(),
+                HttpStatus.CONFLICT.getReasonPhrase(),
+                ex.getMessage(),
+                request.getRequestURI()
+        );
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(errorResponse);
+    }
+
+    /**
+     * Handles RestaurantClosedException when an order or check is attempted while restaurant is closed.
+     * Maps to HTTP 409 Conflict.
+     */
+    @ExceptionHandler(com.restauranthub.serviceability.exception.RestaurantClosedException.class)
+    public ResponseEntity<ErrorResponse> handleRestaurantClosedException(
+            com.restauranthub.serviceability.exception.RestaurantClosedException ex,
+            HttpServletRequest request
+    ) {
+        log.warn("Order attempt blocked because restaurant is closed at [{}]: {}", request.getRequestURI(), ex.getMessage());
+        ErrorResponse errorResponse = ErrorResponse.of(
+                HttpStatus.CONFLICT.value(),
+                HttpStatus.CONFLICT.getReasonPhrase(),
+                ex.getMessage(),
+                request.getRequestURI()
+        );
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(errorResponse);
+    }
+
+    /**
+     * Handles ServiceablePincodeUnavailableException when delivery PIN is not serviceable or inactive.
+     * Maps to HTTP 409 Conflict.
+     */
+    @ExceptionHandler(com.restauranthub.serviceability.exception.ServiceablePincodeUnavailableException.class)
+    public ResponseEntity<ErrorResponse> handleServiceablePincodeUnavailableException(
+            com.restauranthub.serviceability.exception.ServiceablePincodeUnavailableException ex,
+            HttpServletRequest request
+    ) {
+        log.warn("Delivery unavailable for PIN code at [{}]: {}", request.getRequestURI(), ex.getMessage());
+        ErrorResponse errorResponse = ErrorResponse.of(
+                HttpStatus.CONFLICT.value(),
+                HttpStatus.CONFLICT.getReasonPhrase(),
+                ex.getMessage(),
+                request.getRequestURI()
+        );
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(errorResponse);
+    }
+
+    /**
+     * Handles MinimumOrderAmountException when subtotal is below restaurant minimum order amount.
+     * Maps to HTTP 409 Conflict.
+     */
+    @ExceptionHandler(com.restauranthub.serviceability.exception.MinimumOrderAmountException.class)
+    public ResponseEntity<ErrorResponse> handleMinimumOrderAmountException(
+            com.restauranthub.serviceability.exception.MinimumOrderAmountException ex,
+            HttpServletRequest request
+    ) {
+        log.warn("Order below minimum amount at [{}]: {}", request.getRequestURI(), ex.getMessage());
+        ErrorResponse errorResponse = ErrorResponse.of(
+                HttpStatus.CONFLICT.value(),
+                HttpStatus.CONFLICT.getReasonPhrase(),
+                ex.getMessage(),
+                request.getRequestURI()
+        );
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(errorResponse);
+    }
+
+    /**
+     * Handles DuplicatePincodeException when adding an already existing serviceable PIN code.
+     * Maps to HTTP 409 Conflict.
+     */
+    @ExceptionHandler(com.restauranthub.serviceability.exception.DuplicatePincodeException.class)
+    public ResponseEntity<ErrorResponse> handleDuplicatePincodeException(
+            com.restauranthub.serviceability.exception.DuplicatePincodeException ex,
+            HttpServletRequest request
+    ) {
+        log.warn("Duplicate PIN code conflict at [{}]: {}", request.getRequestURI(), ex.getMessage());
+        ErrorResponse errorResponse = ErrorResponse.of(
+                HttpStatus.CONFLICT.value(),
+                HttpStatus.CONFLICT.getReasonPhrase(),
+                ex.getMessage(),
+                request.getRequestURI()
+        );
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(errorResponse);
+    }
+
+    /**
+     * Handles InvalidPincodeException when a PIN code format is invalid.
+     * Maps to HTTP 400 Bad Request.
+     */
+    @ExceptionHandler(com.restauranthub.serviceability.exception.InvalidPincodeException.class)
+    public ResponseEntity<ErrorResponse> handleInvalidPincodeException(
+            com.restauranthub.serviceability.exception.InvalidPincodeException ex,
+            HttpServletRequest request
+    ) {
+        log.warn("Invalid PIN code format at [{}]: {}", request.getRequestURI(), ex.getMessage());
         ErrorResponse errorResponse = ErrorResponse.of(
                 HttpStatus.BAD_REQUEST.value(),
                 HttpStatus.BAD_REQUEST.getReasonPhrase(),

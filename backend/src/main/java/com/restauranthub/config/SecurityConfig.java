@@ -108,6 +108,8 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/media/**").permitAll()
                         // Public Read-Only Restaurant Settings & Branding
                         .requestMatchers(HttpMethod.GET, "/api/v1/settings/**", "/api/v1/settings").permitAll()
+                        // Public Read-Only Restaurant Availability & Operating Hours
+                        .requestMatchers(HttpMethod.GET, "/api/v1/restaurant/**").permitAll()
                         // Public Read-Only Menu & Categories
                         .requestMatchers(HttpMethod.GET, "/api/v1/categories/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/v1/foods/**").permitAll()

@@ -52,6 +52,9 @@ class OrderIntegrationTest {
     @Autowired
     private OrderRepository orderRepository;
 
+    @Autowired
+    private com.restauranthub.serviceability.RestaurantServiceablePincodeRepository pincodeRepository;
+
     private User customer1;
     private User customer2;
     private Food activeFood1;
@@ -65,6 +68,10 @@ class OrderIntegrationTest {
                 .webAppContextSetup(context)
                 .apply(springSecurity())
                 .build();
+
+        if (!pincodeRepository.existsByPincode("400020")) {
+            pincodeRepository.save(new com.restauranthub.serviceability.RestaurantServiceablePincode("400020", true));
+        }
 
         customer1 = userRepository.findByEmailIgnoreCase("customer1@example.com")
                 .orElseGet(() -> userRepository.save(new User(
