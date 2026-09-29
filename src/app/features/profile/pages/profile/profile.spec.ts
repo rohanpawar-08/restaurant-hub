@@ -4,14 +4,27 @@ import { signal } from '@angular/core';
 import { of } from 'rxjs';
 import { Profile } from './profile';
 import { AuthService } from '../../../../core/services/auth.service';
+import { AddressService } from '../../../../core/services/address.service';
 import { User } from '../../../../shared/models/user.model';
+import { CustomerAddress } from '../../../../shared/models/customer-address.model';
 
 describe('Profile', () => {
   let component: Profile;
   let fixture: ComponentFixture<Profile>;
   let authServiceMock: {
     currentUser: ReturnType<typeof signal<User | null>>;
+    isAuthenticated: ReturnType<typeof vi.fn>;
     logout: ReturnType<typeof vi.fn>;
+  };
+  let addressServiceMock: {
+    addresses: ReturnType<typeof signal<CustomerAddress[]>>;
+    isLoading: ReturnType<typeof signal<boolean>>;
+    error: ReturnType<typeof signal<string | null>>;
+    loadAddresses: ReturnType<typeof vi.fn>;
+    createAddress: ReturnType<typeof vi.fn>;
+    updateAddress: ReturnType<typeof vi.fn>;
+    setDefaultAddress: ReturnType<typeof vi.fn>;
+    deleteAddress: ReturnType<typeof vi.fn>;
   };
   let router: Router;
 
@@ -23,10 +36,50 @@ describe('Profile', () => {
     createdAt: '2026-01-15T10:00:00.000Z',
   };
 
+  const mockAddress1: CustomerAddress = {
+    id: 1,
+    label: 'Home',
+    recipientName: 'Rohan Pawar',
+    recipientPhone: '9876543210',
+    addressLine1: 'Flat 101, Green Heights',
+    city: 'Pune',
+    state: 'Maharashtra',
+    pincode: '411001',
+    isDefault: true,
+    createdAt: '2026-09-29T10:00:00Z',
+    updatedAt: '2026-09-29T10:00:00Z',
+  };
+
+  const mockAddress2: CustomerAddress = {
+    id: 2,
+    label: 'Work',
+    recipientName: 'Rohan Pawar',
+    recipientPhone: '9876543210',
+    addressLine1: 'Tech Park, Tower 2',
+    city: 'Pune',
+    state: 'Maharashtra',
+    pincode: '411057',
+    isDefault: false,
+    createdAt: '2026-09-29T10:05:00Z',
+    updatedAt: '2026-09-29T10:05:00Z',
+  };
+
   beforeEach(async () => {
     authServiceMock = {
       currentUser: signal<User | null>(mockUser),
+      isAuthenticated: vi.fn().mockReturnValue(true),
       logout: vi.fn().mockReturnValue(of(undefined)),
+    };
+
+    addressServiceMock = {
+      addresses: signal<CustomerAddress[]>([mockAddress1, mockAddress2]),
+      isLoading: signal<boolean>(false),
+      error: signal<string | null>(null),
+      loadAddresses: vi.fn().mockReturnValue(of([mockAddress1, mockAddress2])),
+      createAddress: vi.fn().mockReturnValue(of(mockAddress1)),
+      updateAddress: vi.fn().mockReturnValue(of(mockAddress1)),
+      setDefaultAddress: vi.fn().mockReturnValue(of(mockAddress2)),
+      deleteAddress: vi.fn().mockReturnValue(of(undefined)),
     };
 
     await TestBed.configureTestingModule({
@@ -34,6 +87,7 @@ describe('Profile', () => {
       providers: [
         provideRouter([]),
         { provide: AuthService, useValue: authServiceMock },
+        { provide: AddressService, useValue: addressServiceMock },
       ],
     }).compileComponents();
 
@@ -88,6 +142,72 @@ describe('Profile', () => {
 
     expect(ordersLink).toBeTruthy();
     expect(menuLink).toBeTruthy();
+  });
+
+  it('should render saved addresses list with labels and default badge', () => {
+    const compiled = fixture.nativeElement as HTMLElement;
+    const addressItems = compiled.querySelectorAll('.address-card-item');
+    expect(addressItems.length).toBe(2);
+    expect(addressItems[0].textContent).toContain('Home');
+    expect(addressItems[0].textContent).toContain('Primary Default');
+    expect(addressItems[1].textContent).toContain('Work');
+  });
+
+  it('should open modal to add new address', () => {
+    component.openAddModal();
+    expect(component.showAddressModal()).toBe(true);
+    expect(component.editingAddress()).toBeNull();
+    expect(component.addressForm.get('recipientName')?.value).toBe('Rohan Pawar');
+  });
+
+  it('should open modal to edit existing address', () => {
+    component.openEditModal(mockAddress2);
+    expect(component.showAddressModal()).toBe(true);
+    expect(component.editingAddress()).toBe(mockAddress2);
+    expect(component.addressForm.get('label')?.value).toBe('Work');
+    expect(component.addressForm.get('addressLine1')?.value).toBe('Tech Park, Tower 2');
+  });
+
+  it('should call AddressService.createAddress when saving a new address', () => {
+    component.openAddModal();
+    component.addressForm.patchValue({
+      label: 'Gym',
+      recipientName: 'Rohan Pawar',
+      recipientPhone: '9876543210',
+      addressLine1: 'Sports Complex, Road 5',
+      city: 'Pune',
+      state: 'Maharashtra',
+      pincode: '411001',
+      isDefault: false,
+    });
+
+    component.saveAddress();
+    expect(addressServiceMock.createAddress).toHaveBeenCalled();
+    expect(component.showAddressModal()).toBe(false);
+  });
+
+  it('should call AddressService.updateAddress when editing an existing address', () => {
+    component.openEditModal(mockAddress1);
+    component.addressForm.patchValue({
+      label: 'Home Renovated',
+    });
+
+    component.saveAddress();
+    expect(addressServiceMock.updateAddress).toHaveBeenCalledWith(
+      1,
+      expect.objectContaining({ label: 'Home Renovated' })
+    );
+  });
+
+  it('should call AddressService.setDefaultAddress when clicking Set Default', () => {
+    component.setDefault(mockAddress2);
+    expect(addressServiceMock.setDefaultAddress).toHaveBeenCalledWith(2);
+  });
+
+  it('should call AddressService.deleteAddress when confirmed', () => {
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    component.deleteAddress(mockAddress2);
+    expect(addressServiceMock.deleteAddress).toHaveBeenCalledWith(2);
   });
 
   it('should trigger logout and navigate to login on button click', () => {

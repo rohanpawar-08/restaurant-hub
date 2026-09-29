@@ -96,7 +96,341 @@
           </div>
         </section>
 
+        <!-- Saved Addresses Section (Full width / dedicated section) -->
+        <section class="profile-card addresses-card" aria-labelledby="addresses-heading">
+          <div class="card-header space-between">
+            <div class="header-left">
+              <span class="card-icon" aria-hidden="true">📍</span>
+              <h2 id="addresses-heading">My Addresses</h2>
+              <span class="address-count-chip">{{ addresses().length }} / 10</span>
+            </div>
+            <button
+              type="button"
+              class="btn-add-address"
+              (click)="openAddModal()"
+              [disabled]="addresses().length >= 10"
+              title="Add a new delivery address (max 10)"
+            >
+              + Add Address
+            </button>
+          </div>
+
+          @if (actionSuccessMessage(); as successMsg) {
+            <div class="alert alert-success" role="status">
+              ✓ {{ successMsg }}
+            </div>
+          }
+
+          @if (addressError(); as err) {
+            <div class="alert alert-danger" role="alert">
+              ⚠️ {{ err }}
+            </div>
+          }
+
+          @if (isLoadingAddresses()) {
+            <div class="loading-state">
+              <div class="spinner-sm" aria-hidden="true"></div>
+              <span>Loading saved addresses...</span>
+            </div>
+          } @else if (addresses().length === 0) {
+            <div class="empty-addresses-state">
+              <span class="empty-icon" aria-hidden="true">🏡</span>
+              <p class="empty-text">No saved delivery addresses yet.</p>
+              <small class="empty-hint">Save up to 10 addresses for instant 1-click checkout.</small>
+              <div>
+                <button type="button" class="btn-create-first" (click)="openAddModal()">
+                  Add Your First Address
+                </button>
+              </div>
+            </div>
+          } @else {
+            <div class="addresses-grid">
+              @for (addr of addresses(); track addr.id) {
+                <div class="address-card-item" [class.is-default]="addr.isDefault">
+                  <div class="address-item-top">
+                    <div class="label-group">
+                      <span class="pill-label" [class.home]="addr.label.toLowerCase() === 'home'" [class.work]="addr.label.toLowerCase() === 'work'">
+                        {{ addr.label }}
+                      </span>
+                      @if (addr.isDefault) {
+                        <span class="pill-default">Primary Default</span>
+                      }
+                    </div>
+                    <div class="item-actions">
+                      @if (!addr.isDefault) {
+                        <button
+                          type="button"
+                          class="action-link-btn"
+                          (click)="setDefault(addr)"
+                          title="Set as primary default address"
+                        >
+                          Set Default
+                        </button>
+                      }
+                      <button
+                        type="button"
+                        class="action-link-btn"
+                        (click)="openEditModal(addr)"
+                        title="Edit address"
+                      >
+                        Edit
+                      </button>
+                      <button
+                        type="button"
+                        class="action-link-btn delete-btn"
+                        (click)="deleteAddress(addr)"
+                        title="Delete address"
+                      >
+                        Delete
+                      </button>
+                    </div>
+                  </div>
+
+                  <div class="address-item-body">
+                    <strong class="recipient-name">{{ addr.recipientName }}</strong>
+                    <p class="address-text">
+                      {{ addr.addressLine1 }}@if (addr.addressLine2) {, {{ addr.addressLine2 }}}@if (addr.landmark) { (Landmark: {{ addr.landmark }})}
+                    </p>
+                    <p class="locality-text">
+                      {{ addr.city }}, {{ addr.state }} - <strong>{{ addr.pincode }}</strong>
+                    </p>
+                    <p class="phone-text">
+                      📞 +91 {{ addr.recipientPhone }}
+                    </p>
+                  </div>
+                </div>
+              }
+            </div>
+          }
+        </section>
+
       </div>
+
+      <!-- Add / Edit Address Modal -->
+      @if (showAddressModal()) {
+        <div class="modal-backdrop" (click)="closeModal()">
+          <div class="modal-dialog address-modal" (click)="$event.stopPropagation()" role="dialog" aria-modal="true" aria-labelledby="modal-address-title">
+            <div class="modal-header">
+              <h3 id="modal-address-title" class="modal-title">
+                {{ editingAddress() ? 'Edit Delivery Address' : 'Add New Delivery Address' }}
+              </h3>
+              <button
+                type="button"
+                class="modal-close-btn"
+                (click)="closeModal()"
+                [disabled]="isSaving()"
+                aria-label="Close"
+              >
+                ✕
+              </button>
+            </div>
+
+            <form [formGroup]="addressForm" (ngSubmit)="saveAddress()" novalidate>
+              <div class="modal-body">
+                @if (saveError()) {
+                  <div class="modal-alert-error" role="alert">
+                    ⚠️ {{ saveError() }}
+                  </div>
+                }
+
+                <!-- Address Label & Presets -->
+                <div class="form-group mb-3">
+                  <label for="address-label" class="form-label">
+                    Address Label <span class="required-star">*</span>
+                  </label>
+                  <div class="label-preset-buttons">
+                    @for (preset of labelPresets; track preset) {
+                      <button
+                        type="button"
+                        class="preset-btn"
+                        [class.active]="addressForm.get('label')?.value === preset"
+                        (click)="selectLabel(preset)"
+                      >
+                        {{ preset }}
+                      </button>
+                    }
+                  </div>
+                  <input
+                    id="address-label"
+                    type="text"
+                    formControlName="label"
+                    class="form-control mt-2"
+                    placeholder="e.g. Home, Work, Parents' Home"
+                    maxlength="50"
+                  />
+                  @if (isFieldInvalid('label')) {
+                    <p class="error-msg">Label is required (max 50 chars).</p>
+                  }
+                </div>
+
+                <div class="form-row-2">
+                  <!-- Recipient Name -->
+                  <div class="form-group" [class.has-error]="isFieldInvalid('recipientName')">
+                    <label for="modal-recipientName" class="form-label">
+                      Recipient Full Name <span class="required-star">*</span>
+                    </label>
+                    <input
+                      id="modal-recipientName"
+                      type="text"
+                      formControlName="recipientName"
+                      class="form-control"
+                      placeholder="e.g. Rohan Pawar"
+                      maxlength="120"
+                    />
+                    @if (isFieldInvalid('recipientName')) {
+                      <p class="error-msg">Name must be between 2 and 120 chars.</p>
+                    }
+                  </div>
+
+                  <!-- Recipient Phone -->
+                  <div class="form-group" [class.has-error]="isFieldInvalid('recipientPhone')">
+                    <label for="modal-recipientPhone" class="form-label">
+                      Mobile Number <span class="required-star">*</span>
+                    </label>
+                    <div class="input-with-prefix">
+                      <span class="phone-prefix">+91</span>
+                      <input
+                        id="modal-recipientPhone"
+                        type="tel"
+                        formControlName="recipientPhone"
+                        class="form-control"
+                        placeholder="9876543210"
+                        maxlength="10"
+                      />
+                    </div>
+                    @if (isFieldInvalid('recipientPhone')) {
+                      <p class="error-msg">Valid 10-digit mobile number required.</p>
+                    }
+                  </div>
+                </div>
+
+                <!-- Address Line 1 -->
+                <div class="form-group mb-3" [class.has-error]="isFieldInvalid('addressLine1')">
+                  <label for="modal-addressLine1" class="form-label">
+                    Flat, House No., Building, Street <span class="required-star">*</span>
+                  </label>
+                  <input
+                    id="modal-addressLine1"
+                    type="text"
+                    formControlName="addressLine1"
+                    class="form-control"
+                    placeholder="e.g. Flat 402, Royal Palms, FC Road"
+                    maxlength="255"
+                  />
+                  @if (isFieldInvalid('addressLine1')) {
+                    <p class="error-msg">Address must be at least 5 characters.</p>
+                  }
+                </div>
+
+                <!-- Address Line 2 & Landmark -->
+                <div class="form-row-2">
+                  <div class="form-group">
+                    <label for="modal-addressLine2" class="form-label">Address Line 2 (Optional)</label>
+                    <input
+                      id="modal-addressLine2"
+                      type="text"
+                      formControlName="addressLine2"
+                      class="form-control"
+                      placeholder="e.g. Near City Pride, Shivajinagar"
+                      maxlength="255"
+                    />
+                  </div>
+
+                  <div class="form-group">
+                    <label for="modal-landmark" class="form-label">Landmark (Optional)</label>
+                    <input
+                      id="modal-landmark"
+                      type="text"
+                      formControlName="landmark"
+                      class="form-control"
+                      placeholder="e.g. Opposite Post Office"
+                      maxlength="150"
+                    />
+                  </div>
+                </div>
+
+                <!-- City, State, PIN -->
+                <div class="form-row-3">
+                  <div class="form-group" [class.has-error]="isFieldInvalid('city')">
+                    <label for="modal-city" class="form-label">City <span class="required-star">*</span></label>
+                    <input
+                      id="modal-city"
+                      type="text"
+                      formControlName="city"
+                      class="form-control"
+                      placeholder="e.g. Pune"
+                      maxlength="100"
+                    />
+                  </div>
+
+                  <div class="form-group" [class.has-error]="isFieldInvalid('state')">
+                    <label for="modal-state" class="form-label">State <span class="required-star">*</span></label>
+                    <input
+                      id="modal-state"
+                      type="text"
+                      formControlName="state"
+                      class="form-control"
+                      placeholder="e.g. Maharashtra"
+                      maxlength="100"
+                    />
+                  </div>
+
+                  <div class="form-group" [class.has-error]="isFieldInvalid('pincode')">
+                    <label for="modal-pincode" class="form-label">PIN Code <span class="required-star">*</span></label>
+                    <input
+                      id="modal-pincode"
+                      type="text"
+                      formControlName="pincode"
+                      class="form-control"
+                      placeholder="411001"
+                      maxlength="6"
+                    />
+                    @if (isFieldInvalid('pincode')) {
+                      <p class="error-msg">6-digit PIN required.</p>
+                    }
+                  </div>
+                </div>
+
+                <!-- Default checkbox -->
+                <div class="form-check mt-3">
+                  <input
+                    id="modal-isDefault"
+                    type="checkbox"
+                    formControlName="isDefault"
+                    class="form-check-input"
+                  />
+                  <label for="modal-isDefault" class="form-check-label">
+                    Set as my primary default delivery address
+                  </label>
+                </div>
+              </div>
+
+              <div class="modal-footer">
+                <button
+                  type="button"
+                  class="btn btn-outline"
+                  (click)="closeModal()"
+                  [disabled]="isSaving()"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  class="btn btn-primary"
+                  [disabled]="isSaving() || addressForm.invalid"
+                >
+                  @if (isSaving()) {
+                    <span class="spinner-sm" aria-hidden="true"></span>
+                    <span>Saving...</span>
+                  } @else {
+                    <span>{{ editingAddress() ? 'Update Address' : 'Save Address' }}</span>
+                  }
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      }
     } @else {
       <!-- Unauthenticated fallback / safety state -->
       <div class="unauthenticated-card" role="alert">

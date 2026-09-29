@@ -632,4 +632,54 @@ describe('Checkout', () => {
     expect(component.serverErrorMessage()).toBe('Restaurant is currently closed.');
     expect(component.isSubmitting()).toBe(false);
   });
+
+  it('selecting saved address should populate the form and trigger serviceability lookup', () => {
+    (authService as any).currentUserState.set(mockUser);
+    fixture = TestBed.createComponent(Checkout);
+    component = fixture.componentInstance;
+    fixture.detectChanges();
+
+    const sampleAddress = {
+      id: 99,
+      label: 'Home',
+      recipientName: 'Aarav Sharma',
+      recipientPhone: '9876543210',
+      addressLine1: '402 Sunshine Tower',
+      addressLine2: 'Wing B',
+      landmark: 'Near City Mall',
+      city: 'Pune',
+      state: 'Maharashtra',
+      pincode: '411001',
+      isDefault: true,
+      createdAt: '2026-09-29T10:00:00Z',
+      updatedAt: '2026-09-29T10:00:00Z',
+    };
+
+    component.selectSavedAddress(sampleAddress);
+
+    expect(component.selectedAddressId()).toBe(99);
+    expect(component.checkoutForm.get('recipientName')?.value).toBe('Aarav Sharma');
+    expect(component.checkoutForm.get('addressLine1')?.value).toBe('402 Sunshine Tower');
+    expect(component.checkoutForm.get('city')?.value).toBe('Pune');
+    expect(component.checkoutForm.get('pincode')?.value).toBe('411001');
+
+    // Serviceability check was triggered for the selected address PIN
+    expect(settingsServiceMock.checkAvailability).toHaveBeenCalledWith('411001');
+  });
+
+  it('clicking useDifferentAddress clears selection and allows manual input', () => {
+    (authService as any).currentUserState.set(mockUser);
+    fixture = TestBed.createComponent(Checkout);
+    component = fixture.componentInstance;
+    fixture.detectChanges();
+
+    component.selectedAddressId.set(99);
+    component.useDifferentAddress();
+
+    expect(component.selectedAddressId()).toBeNull();
+    expect(component.checkoutForm.get('addressLine1')?.value).toBe('');
+    expect(component.checkoutForm.get('pincode')?.value).toBe('');
+    // User info defaults remain for recipient
+    expect(component.checkoutForm.get('recipientName')?.value).toBe('Rohan Pawar');
+  });
 });

@@ -547,6 +547,44 @@ public class GlobalExceptionHandler {
     }
 
     /**
+     * Handles AddressNotFoundException when a requested customer address does not exist or is not owned.
+     * Maps to HTTP 404 Not Found.
+     */
+    @ExceptionHandler(com.restauranthub.address.exception.AddressNotFoundException.class)
+    public ResponseEntity<ErrorResponse> handleAddressNotFoundException(
+            com.restauranthub.address.exception.AddressNotFoundException ex,
+            HttpServletRequest request
+    ) {
+        log.warn("Address not found at [{}]: {}", request.getRequestURI(), ex.getMessage());
+        ErrorResponse errorResponse = ErrorResponse.of(
+                HttpStatus.NOT_FOUND.value(),
+                HttpStatus.NOT_FOUND.getReasonPhrase(),
+                ex.getMessage(),
+                request.getRequestURI()
+        );
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(errorResponse);
+    }
+
+    /**
+     * Handles MaxSavedAddressesException when a customer exceeds 10 saved addresses.
+     * Maps to HTTP 400 Bad Request.
+     */
+    @ExceptionHandler(com.restauranthub.address.exception.MaxSavedAddressesException.class)
+    public ResponseEntity<ErrorResponse> handleMaxSavedAddressesException(
+            com.restauranthub.address.exception.MaxSavedAddressesException ex,
+            HttpServletRequest request
+    ) {
+        log.warn("Max addresses limit exceeded at [{}]: {}", request.getRequestURI(), ex.getMessage());
+        ErrorResponse errorResponse = ErrorResponse.of(
+                HttpStatus.BAD_REQUEST.value(),
+                HttpStatus.BAD_REQUEST.getReasonPhrase(),
+                ex.getMessage(),
+                request.getRequestURI()
+        );
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(errorResponse);
+    }
+
+    /**
      * Handles NoResourceFoundException when a static resource (e.g. /media/**) is not found.
      * Maps to HTTP 404 Not Found.
      */

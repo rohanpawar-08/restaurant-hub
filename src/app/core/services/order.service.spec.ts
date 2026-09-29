@@ -198,4 +198,33 @@ describe('OrderService', () => {
     service.clearLatestOrder();
     expect(service.latestOrder()).toBeNull();
   });
+
+  it('should fetch reorder preview via GET /api/v1/orders/{id}/reorder-preview', () => {
+    const mockPreview = {
+      orderId: 101,
+      orderNumber: 'RH-20260912-A1B2C3D4E5',
+      items: [
+        {
+          foodId: 10,
+          name: 'Paneer Butter Masala',
+          quantity: 2,
+          currentPrice: 280,
+          available: true,
+        },
+      ],
+      unavailableItems: [],
+      canReorder: true,
+    };
+
+    service.getReorderPreview(101).subscribe((preview) => {
+      expect(preview.orderId).toBe(101);
+      expect(preview.canReorder).toBe(true);
+      expect(preview.items[0].currentPrice).toBe(280);
+    });
+
+    const req = httpMock.expectOne('/api/v1/orders/101/reorder-preview');
+    expect(req.request.method).toBe('GET');
+    expect(req.request.withCredentials).toBe(true);
+    req.flush(mockPreview);
+  });
 });

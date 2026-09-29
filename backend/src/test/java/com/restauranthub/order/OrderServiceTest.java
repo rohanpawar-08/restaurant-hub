@@ -7,6 +7,7 @@ import com.restauranthub.food.exception.FoodNotFoundException;
 import com.restauranthub.order.dto.CreateOrderRequest;
 import com.restauranthub.order.dto.OrderItemRequest;
 import com.restauranthub.order.dto.OrderResponse;
+import com.restauranthub.order.dto.ReorderPreviewResponse;
 import com.restauranthub.order.exception.FoodUnavailableException;
 import com.restauranthub.order.exception.OrderNotFoundException;
 import com.restauranthub.user.User;
@@ -878,5 +879,45 @@ class OrderServiceTest {
 
         assertEquals(1, historyList.size());
         assertEquals(OrderStatus.CONFIRMED, historyList.get(0).toStatus());
+    }
+
+    @Test
+    @DisplayName("getReorderPreview returns available items with current catalog prices and marks out of stock")
+    void shouldReturnReorderPreviewWithLivePricesForOwnOrder() {
+        Order order = new Order();
+        order.setId(500L);
+        order.setOrderNumber("RH-PREV-01");
+        order.setUser(testUser);
+
+        // Historical price was 150.00
+        OrderItem item1 = new OrderItem(order, testFood1, testFood1.getName(), new BigDecimal("150.00"), 2, new BigDecimal("300.00"));
+        order.addItem(item1);
+
+        // Current catalog price is 200.00 (from setUp: testFood1 price is 200.00)
+        when(userRepository.findByEmailIgnoreCase("rohan@example.com")).thenReturn(Optional.of(testUser));
+        when(orderRepository.findByIdAndUserId(500L, testUser.getId())).thenReturn(Optional.of(order));
+        when(foodRepository.findById(testFood1.getId())).thenReturn(Optional.of(testFood1));
+
+        ReorderPreviewResponse response = orderService.getReorderPreview(500L, "rohan@example.com");
+
+        assertNotNull(response);
+        assertEquals(500L, response.orderId());
+        assertEquals("RH-PREV-01", response.orderNumber());
+        assertEquals(true, response.canReorder());
+        assertEquals(1, response.items().size());
+        assertEquals(testFood1.getId(), response.items().get(0).foodId());
+        assertEquals(new BigDecimal("250.00"), response.items().get(0).currentPrice()); // CURRENT price, NOT 150.00!
+        assertEquals(0, response.unavailableItems().size());
+    }
+
+    @Test
+    @DisplayName("getReorderPreview throws OrderNotFoundException if order does not belong to user")
+    void shouldRejectReorderPreviewForUnownedOrder() {
+        when(userRepository.findByEmailIgnoreCase("rohan@example.com")).thenReturn(Optional.of(testUser));
+        when(orderRepository.findByIdAndUserId(999L, testUser.getId())).thenReturn(Optional.empty());
+
+        assertThrows(OrderNotFoundException.class, () ->
+                orderService.getReorderPreview(999L, "rohan@example.com")
+        );
     }
 }

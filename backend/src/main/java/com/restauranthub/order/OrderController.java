@@ -5,6 +5,7 @@ import com.restauranthub.order.dto.CancelOrderRequest;
 import com.restauranthub.order.dto.CreateOrderRequest;
 import com.restauranthub.order.dto.OrderResponse;
 import com.restauranthub.order.dto.OrderStatusHistoryResponse;
+import com.restauranthub.order.dto.ReorderPreviewResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.ArraySchema;
@@ -177,5 +178,32 @@ public class OrderController {
         }
         List<OrderStatusHistoryResponse> history = orderService.getOrderStatusHistory(id, principal.getName());
         return ResponseEntity.ok(history);
+    }
+
+    /**
+     * Evaluates live catalog status and current prices for reordering an owned order.
+     *
+     * @param id        order primary key
+     * @param principal active security principal
+     * @return HTTP 200 OK with ReorderPreviewResponse
+     */
+    @Operation(summary = "Preview order reorder", description = "Evaluates live catalog prices and availability for reordering an owned past order")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Reorder preview generated successfully"),
+            @ApiResponse(responseCode = "401", description = "Full authentication required",
+                    content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
+            @ApiResponse(responseCode = "404", description = "Order not found or not owned by user",
+                    content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    })
+    @GetMapping("/{id}/reorder-preview")
+    public ResponseEntity<ReorderPreviewResponse> getReorderPreview(
+            @Parameter(description = "Order ID") @PathVariable Long id,
+            Principal principal
+    ) {
+        if (principal == null) {
+            throw new BadCredentialsException("User is not authenticated.");
+        }
+        ReorderPreviewResponse preview = orderService.getReorderPreview(id, principal.getName());
+        return ResponseEntity.ok(preview);
     }
 }

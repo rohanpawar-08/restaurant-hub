@@ -44,6 +44,44 @@
                 </div>
               </div>
 
+              @if (savedAddresses().length > 0) {
+                <div class="saved-addresses-selector">
+                  <div class="saved-addresses-header">
+                    <span class="selector-title">Deliver to</span>
+                    <button
+                      type="button"
+                      class="btn-different-address"
+                      (click)="useDifferentAddress()"
+                      [class.active]="selectedAddressId() === null"
+                    >
+                      + Use a different address
+                    </button>
+                  </div>
+                  <div class="saved-addresses-row">
+                    @for (addr of savedAddresses(); track addr.id) {
+                      <div
+                        class="saved-address-pill-card"
+                        [class.selected]="selectedAddressId() === addr.id"
+                        (click)="selectSavedAddress(addr)"
+                        tabindex="0"
+                        role="button"
+                        [attr.aria-pressed]="selectedAddressId() === addr.id"
+                      >
+                        <div class="pill-top">
+                          <span class="label-badge">{{ addr.label }}</span>
+                          @if (addr.isDefault) {
+                            <span class="default-chip">Default</span>
+                          }
+                        </div>
+                        <strong class="pill-recipient">{{ addr.recipientName }}</strong>
+                        <p class="pill-address">{{ addr.addressLine1 }}{{ addr.addressLine2 ? ', ' + addr.addressLine2 : '' }}</p>
+                        <span class="pill-pincode">PIN: {{ addr.pincode }} • 📞 {{ addr.recipientPhone }}</span>
+                      </div>
+                    }
+                  </div>
+                </div>
+              }
+
               <div class="form-grid">
                 <!-- Recipient Full Name -->
                 <div class="form-group" [class.has-error]="isFieldInvalid('recipientName')">

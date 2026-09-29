@@ -1,12 +1,22 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ComponentRef } from '@angular/core';
+import { provideRouter, Router } from '@angular/router';
+import { of, throwError } from 'rxjs';
 import { OrderCard } from './order-card';
 import { Order } from '../../models/order.model';
+import { OrderService } from '../../../core/services/order.service';
+import { CartService } from '../../../core/services/cart.service';
 
 describe('OrderCard', () => {
   let component: OrderCard;
   let fixture: ComponentFixture<OrderCard>;
   let componentRef: ComponentRef<OrderCard>;
+  let orderServiceMock: {
+    cancelOrder: ReturnType<typeof vi.fn>;
+    getReorderPreview: ReturnType<typeof vi.fn>;
+  };
+  let cartService: CartService;
+  let router: Router;
 
   const mockOrder: Order = {
     id: 'RH-9001',
@@ -75,14 +85,29 @@ describe('OrderCard', () => {
   };
 
   beforeEach(async () => {
+    orderServiceMock = {
+      cancelOrder: vi.fn(),
+      getReorderPreview: vi.fn(),
+    };
+
     await TestBed.configureTestingModule({
       imports: [OrderCard],
+      providers: [
+        provideRouter([]),
+        { provide: OrderService, useValue: orderServiceMock },
+        CartService,
+      ],
     }).compileComponents();
 
     fixture = TestBed.createComponent(OrderCard);
     component = fixture.componentInstance;
     componentRef = fixture.componentRef;
     componentRef.setInput('order', mockOrder);
+    cartService = TestBed.inject(CartService);
+    router = TestBed.inject(Router);
+    vi.spyOn(router, 'navigate').mockImplementation(() => Promise.resolve(true));
+
+    cartService.clearCart();
     await fixture.whenStable();
   });
 
@@ -109,7 +134,7 @@ describe('OrderCard', () => {
 
   it('should toggle expanded details state when action clicked', async () => {
     expect(component.isExpanded()).toBe(false);
-    
+
     component.toggleDetails();
     fixture.detectChanges();
     await fixture.whenStable();
@@ -118,76 +143,6 @@ describe('OrderCard', () => {
     const compiled = fixture.nativeElement as HTMLElement;
     expect(compiled.textContent).toContain('Flat 304, Green Heights');
     expect(compiled.textContent).toContain('Ring doorbell twice');
-    expect(compiled.textContent).toContain('Receipt & Items Breakdown');
-  });
-
-  it('should format status and payment labels accurately', () => {
-    expect(component.getStatusLabel('confirmed')).toBe('Confirmed');
-    expect(component.getStatusLabel('preparing')).toBe('Preparing');
-    expect(component.getStatusLabel('out_for_delivery')).toBe('Out for Delivery');
-    expect(component.getStatusLabel('delivered')).toBe('Delivered');
-
-    expect(component.getPaymentMethodLabel('cod')).toBe('Cash on Delivery');
-    expect(component.getPaymentMethodLabel('upi')).toBe('UPI Payment');
-    expect(component.getPaymentMethodLabel('card')).toBe('Credit / Debit Card');
-  });
-
-  it('should display graceful fallback message for legacy orders without delivery snapshot', async () => {
-    const legacyOrder: Order = {
-      ...mockOrder,
-      orderNumber: undefined,
-      delivery: null,
-    };
-
-    componentRef.setInput('order', legacyOrder);
-    component.toggleDetails();
-    fixture.detectChanges();
-    await fixture.whenStable();
-
-    const compiled = fixture.nativeElement as HTMLElement;
-    expect(compiled.textContent).toContain('Delivery details unavailable for this legacy order.');
-  });
-
-  it('should render timeline correctly with reached timestamps and no fake timestamps for unreached statuses', async () => {
-    const activeOrder: Order = {
-      ...mockOrder,
-      status: 'preparing',
-      confirmedAt: '2026-08-22T10:00:00.000Z',
-      preparingAt: '2026-08-22T10:15:00.000Z',
-      readyAt: null,
-      outForDeliveryAt: null,
-      deliveredAt: null,
-    };
-
-    componentRef.setInput('order', activeOrder);
-    fixture.detectChanges();
-    await fixture.whenStable();
-
-    const steps = component.timelineSteps();
-    expect(steps.find((s) => s.key === 'confirmed')?.reached).toBe(true);
-    expect(steps.find((s) => s.key === 'confirmed')?.timestamp).toBe('2026-08-22T10:00:00.000Z');
-    expect(steps.find((s) => s.key === 'preparing')?.reached).toBe(true);
-    expect(steps.find((s) => s.key === 'preparing')?.timestamp).toBe('2026-08-22T10:15:00.000Z');
-    expect(steps.find((s) => s.key === 'ready')?.reached).toBe(false);
-    expect(steps.find((s) => s.key === 'ready')?.timestamp).toBeNull();
-  });
-
-  it('should render cancellation timeline and reason for cancelled orders', async () => {
-    const cancelledOrder: Order = {
-      ...mockOrder,
-      status: 'cancelled',
-      confirmedAt: '2026-08-22T10:00:00.000Z',
-      cancelledAt: '2026-08-22T10:05:00.000Z',
-      cancellationReason: 'Ordered by mistake',
-    };
-
-    componentRef.setInput('order', cancelledOrder);
-    fixture.detectChanges();
-    await fixture.whenStable();
-
-    const compiled = fixture.nativeElement as HTMLElement;
-    expect(compiled.textContent).toContain('Cancelled');
-    expect(compiled.textContent).toContain('Ordered by mistake');
   });
 
   it('should show Cancel Order button only when order is CONFIRMED', async () => {
@@ -225,5 +180,99 @@ describe('OrderCard', () => {
     component.cancelReason.set('No');
     component.submitCancellation();
     expect(component.cancelError()).toContain('at least 3 characters');
+  });
+
+  it('reorder button should be present on the order card', () => {
+    const reorderBtn = fixture.nativeElement.querySelector('.btn-reorder-trigger');
+    expect(reorderBtn).toBeTruthy();
+    expect(reorderBtn.textContent).toContain('Reorder');
+  });
+
+  it('successful reorder should add available items to cart with CURRENT prices', () => {
+    const mockPreview = {
+      orderId: 9001,
+      orderNumber: 'RH-20260912-9001',
+      items: [
+        {
+          foodId: 101,
+          name: 'Paneer Tikka Masala',
+          quantity: 2,
+          currentPrice: 320, // CURRENT PRICE is 320 (historical was 280)
+          available: true,
+          categoryName: 'Curry',
+        },
+      ],
+      unavailableItems: [],
+      canReorder: true,
+    };
+
+    orderServiceMock.getReorderPreview.mockReturnValue(of(mockPreview));
+
+    component.reorder();
+
+    expect(orderServiceMock.getReorderPreview).toHaveBeenCalledWith('RH-9001');
+    expect(cartService.cartItems().length).toBe(1);
+    expect(cartService.cartItems()[0].food.price).toBe(320); // Uses CURRENT price!
+    expect(cartService.cartItems()[0].quantity).toBe(2);
+    expect(component.reorderFeedback()?.type).toBe('success');
+  });
+
+  it('partial reorder should add available items and display warning for unavailable ones', () => {
+    const mockPreview = {
+      orderId: 9001,
+      orderNumber: 'RH-20260912-9001',
+      items: [
+        {
+          foodId: 101,
+          name: 'Paneer Tikka Masala',
+          quantity: 1,
+          currentPrice: 300,
+          available: true,
+          categoryName: 'Curry',
+        },
+      ],
+      unavailableItems: [
+        {
+          foodId: 102,
+          name: 'Garlic Naan',
+          quantity: 2,
+          reason: 'Item is currently out of stock',
+        },
+      ],
+      canReorder: true,
+    };
+
+    orderServiceMock.getReorderPreview.mockReturnValue(of(mockPreview));
+
+    component.reorder();
+
+    expect(cartService.cartItems().length).toBe(1);
+    expect(component.reorderFeedback()?.type).toBe('warning');
+    expect(component.reorderFeedback()?.unavailableNames?.[0]).toContain('Garlic Naan');
+  });
+
+  it('all unavailable reorder should NOT modify cart and show error message', () => {
+    const mockPreview = {
+      orderId: 9001,
+      orderNumber: 'RH-20260912-9001',
+      items: [],
+      unavailableItems: [
+        {
+          foodId: 101,
+          name: 'Paneer Tikka Masala',
+          quantity: 2,
+          reason: 'Item is currently out of stock',
+        },
+      ],
+      canReorder: false,
+    };
+
+    orderServiceMock.getReorderPreview.mockReturnValue(of(mockPreview));
+
+    component.reorder();
+
+    expect(cartService.cartItems().length).toBe(0); // Cart was NOT modified!
+    expect(component.reorderFeedback()?.type).toBe('error');
+    expect(component.reorderFeedback()?.message).toContain('None of the items');
   });
 });

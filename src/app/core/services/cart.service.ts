@@ -45,14 +45,22 @@ export class CartService {
    * If item already exists, increments quantity.
    */
   addToCart(food: Food): void {
+    this.addCartItem(food, 1);
+  }
+
+  /**
+   * Add a food item to the cart with a specific quantity.
+   */
+  addCartItem(food: Food, quantity: number = 1): void {
+    if (quantity <= 0) return;
     this.cartState.update((items) => {
       const existingIndex = items.findIndex((i) => i.food.id === food.id);
       if (existingIndex > -1) {
         return items.map((item, index) =>
-          index === existingIndex ? { ...item, quantity: item.quantity + 1 } : item
+          index === existingIndex ? { ...item, quantity: item.quantity + quantity } : item
         );
       }
-      return [...items, { food, quantity: 1 }];
+      return [...items, { food, quantity }];
     });
   }
 

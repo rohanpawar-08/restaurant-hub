@@ -7,10 +7,12 @@ import { debounceTime, distinctUntilChanged } from 'rxjs/operators';
 import { CartService } from '../../../../core/services/cart.service';
 import { OrderService } from '../../../../core/services/order.service';
 import { AuthService } from '../../../../core/services/auth.service';
+import { AddressService } from '../../../../core/services/address.service';
 import { RestaurantSettingsService } from '../../../../core/services/restaurant-settings.service';
 import { PaymentMethod, PaymentOption } from '../../../../shared/models/checkout.model';
 import { CreateOrderApiRequest } from '../../../../core/api/models/order-api.model';
 import { RestaurantAvailability } from '../../../../shared/models/restaurant-settings.model';
+import { CustomerAddress } from '../../../../shared/models/customer-address.model';
 
 @Component({
   selector: 'app-checkout',
@@ -24,9 +26,14 @@ export class Checkout implements OnInit, OnDestroy {
   readonly cartService = inject(CartService);
   private readonly orderService = inject(OrderService);
   private readonly authService = inject(AuthService);
+  readonly addressService = inject(AddressService);
   private readonly settingsService = inject(RestaurantSettingsService);
   private readonly router = inject(Router);
   private readonly subs = new Subscription();
+
+  /** Saved customer delivery addresses */
+  readonly savedAddresses = this.addressService.addresses;
+  readonly selectedAddressId = signal<number | null>(null);
 
   /** Direct cart signals */
   readonly cartItems = this.cartService.cartItems;
@@ -200,6 +207,60 @@ export class Checkout implements OnInit, OnDestroy {
         });
       this.subs.add(pinSub);
     }
+    // Load saved addresses for authenticated customer
+    if (this.authService.isAuthenticated()) {
+      this.subs.add(
+        this.addressService.loadAddresses().subscribe({
+          next: (addresses) => {
+            if (addresses && addresses.length > 0) {
+              const defaultAddr = addresses.find((a) => a.isDefault) || addresses[0];
+              this.selectSavedAddress(defaultAddr);
+            }
+          },
+          error: () => {},
+        })
+      );
+    }
+  }
+
+  /**
+   * Select a saved delivery address and populate the checkout delivery form.
+   * Customer may still edit values for this specific order snapshot.
+   */
+  selectSavedAddress(address: CustomerAddress): void {
+    this.selectedAddressId.set(address.id);
+    this.checkoutForm.patchValue({
+      recipientName: address.recipientName,
+      phone: address.recipientPhone,
+      addressLine1: address.addressLine1,
+      addressLine2: address.addressLine2 || '',
+      landmark: address.landmark || '',
+      city: address.city,
+      state: address.state,
+      pincode: address.pincode,
+    });
+    this.checkoutForm.markAsDirty();
+    this.checkAvailability(address.pincode);
+  }
+
+  /**
+   * Clear address selection and reset delivery fields for manual different address entry.
+   */
+  useDifferentAddress(): void {
+    this.selectedAddressId.set(null);
+    const user = this.authService.currentUser();
+    this.checkoutForm.patchValue({
+      recipientName: user?.fullName || '',
+      phone: user?.phone || '',
+      addressLine1: '',
+      addressLine2: '',
+      landmark: '',
+      city: '',
+      state: '',
+      pincode: '',
+    });
+    this.checkoutForm.markAsPristine();
+    this.checkAvailability();
   }
 
   ngOnDestroy(): void {

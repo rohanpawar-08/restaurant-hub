@@ -2,7 +2,7 @@ import { Injectable, inject, signal } from '@angular/core';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Observable, catchError, map, tap, throwError } from 'rxjs';
 import { environment } from '../../../environments/environment';
-import { Order } from '../../shared/models/order.model';
+import { Order, ReorderPreviewResponse } from '../../shared/models/order.model';
 import { CreateOrderApiRequest, OrderApiResponse } from '../api/models/order-api.model';
 import { mapOrderApiResponseToOrder } from '../api/mappers/order-api.mapper';
 
@@ -156,5 +156,26 @@ export class OrderService {
    */
   clearLatestOrder(): void {
     this.latestOrderState.set(null);
+  }
+
+  /**
+   * Preview live catalog availability and pricing for reordering a past order.
+   * Calls GET /api/v1/orders/{orderId}/reorder-preview.
+   */
+  getReorderPreview(orderId: string | number): Observable<ReorderPreviewResponse> {
+    return this.http
+      .get<ReorderPreviewResponse>(`${this.baseUrl}/${orderId}/reorder-preview`, {
+        withCredentials: true,
+      })
+      .pipe(
+        catchError((err: HttpErrorResponse) => {
+          const message =
+            err.error?.message ||
+            (err.status === 404
+              ? 'Order not found.'
+              : 'Failed to retrieve reorder preview.');
+          return throwError(() => new Error(message));
+        })
+      );
   }
 }

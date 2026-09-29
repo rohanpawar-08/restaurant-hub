@@ -8,6 +8,9 @@ import com.restauranthub.order.dto.OrderDeliveryRequest;
 import com.restauranthub.order.dto.OrderItemRequest;
 import com.restauranthub.order.dto.OrderResponse;
 import com.restauranthub.order.dto.OrderStatusHistoryResponse;
+import com.restauranthub.order.dto.ReorderItemDto;
+import com.restauranthub.order.dto.ReorderPreviewResponse;
+import com.restauranthub.order.dto.ReorderUnavailableItemDto;
 import com.restauranthub.order.exception.FoodUnavailableException;
 import com.restauranthub.order.exception.OrderCancellationNotAllowedException;
 import com.restauranthub.order.exception.OrderNotFoundException;
@@ -313,6 +316,94 @@ public class OrderService {
         Order order = orderRepository.findByIdAndUserId(orderId, user.getId())
                 .orElseThrow(() -> new OrderNotFoundException(orderId));
         return OrderResponse.fromEntity(order);
+    }
+
+    /**
+     * Evaluates a customer's past order against the live restaurant catalog for reordering.
+     * Evaluates current food existence, current availability, category active status,
+     * and current live prices. Historical prices are never used.
+     *
+     * @param orderId   order primary key
+     * @param userEmail email of the authenticated customer
+     * @return ReorderPreviewResponse containing available items with live prices and unavailable items
+     */
+    @Transactional(readOnly = true)
+    public ReorderPreviewResponse getReorderPreview(Long orderId, String userEmail) {
+        User user = resolveAuthenticatedUser(userEmail);
+        Order order = orderRepository.findByIdAndUserId(orderId, user.getId())
+                .orElseThrow(() -> new OrderNotFoundException(orderId));
+
+        List<ReorderItemDto> availableItems = new java.util.ArrayList<>();
+        List<ReorderUnavailableItemDto> unavailableItems = new java.util.ArrayList<>();
+
+        if (order.getItems() != null) {
+            for (OrderItem item : order.getItems()) {
+                Long foodId = item.getFood() != null ? item.getFood().getId() : null;
+                if (foodId == null) {
+                    unavailableItems.add(new ReorderUnavailableItemDto(
+                            null,
+                            item.getFoodName(),
+                            item.getQuantity(),
+                            "Item is no longer available on the menu"
+                    ));
+                    continue;
+                }
+
+                java.util.Optional<Food> foodOpt = foodRepository.findById(foodId);
+                if (foodOpt.isEmpty()) {
+                    unavailableItems.add(new ReorderUnavailableItemDto(
+                            foodId,
+                            item.getFoodName(),
+                            item.getQuantity(),
+                            "Item is no longer available on the menu"
+                    ));
+                    continue;
+                }
+
+                Food food = foodOpt.get();
+                if (!Boolean.TRUE.equals(food.getAvailable())) {
+                    unavailableItems.add(new ReorderUnavailableItemDto(
+                            foodId,
+                            food.getName(),
+                            item.getQuantity(),
+                            "Item is currently out of stock"
+                    ));
+                    continue;
+                }
+
+                if (food.getCategory() == null || !Boolean.TRUE.equals(food.getCategory().getActive())) {
+                    unavailableItems.add(new ReorderUnavailableItemDto(
+                            foodId,
+                            food.getName(),
+                            item.getQuantity(),
+                            "Item's category is currently inactive"
+                    ));
+                    continue;
+                }
+
+                // Available: Authoritative current price from database
+                BigDecimal currentPrice = food.getPrice().setScale(2, RoundingMode.HALF_UP);
+                availableItems.add(new ReorderItemDto(
+                        food.getId(),
+                        food.getName(),
+                        item.getQuantity(),
+                        currentPrice,
+                        true,
+                        food.getImage(),
+                        food.getVeg(),
+                        food.getCategory().getName()
+                ));
+            }
+        }
+
+        boolean canReorder = !availableItems.isEmpty();
+        return new ReorderPreviewResponse(
+                order.getId(),
+                order.getOrderNumber(),
+                availableItems,
+                unavailableItems,
+                canReorder
+        );
     }
 
     /**

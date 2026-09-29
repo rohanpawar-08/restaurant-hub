@@ -19,6 +19,22 @@
         <span>{{ getStatusLabel(order().status) }}</span>
       </span>
 
+      <button
+        type="button"
+        class="btn-reorder-trigger"
+        (click)="reorder()"
+        [disabled]="isReordering()"
+        title="Reorder items with current menu pricing"
+      >
+        @if (isReordering()) {
+          <span class="spinner-inline-sm" aria-hidden="true"></span>
+          <span>Checking...</span>
+        } @else {
+          <span class="reorder-icon" aria-hidden="true">🔄</span>
+          <span>Reorder</span>
+        }
+      </button>
+
       @if (canCancel()) {
         <button
           type="button"
@@ -31,6 +47,28 @@
       }
     </div>
   </div>
+
+  <!-- Reorder Feedback Banner -->
+  @if (reorderFeedback(); as feedback) {
+    <div class="reorder-feedback-banner" [ngClass]="'feedback-' + feedback.type" role="alert">
+      <div class="feedback-main">
+        <span class="feedback-icon" aria-hidden="true">
+          {{ feedback.type === 'success' ? '✓' : feedback.type === 'warning' ? '⚠️' : '✕' }}
+        </span>
+        <div class="feedback-content">
+          <p class="feedback-msg">{{ feedback.message }}</p>
+          @if (feedback.unavailableNames && feedback.unavailableNames.length > 0) {
+            <ul class="unavailable-list">
+              @for (item of feedback.unavailableNames; track item) {
+                <li>{{ item }}</li>
+              }
+            </ul>
+          }
+        </div>
+        <button type="button" class="btn-dismiss-feedback" (click)="dismissFeedback()" aria-label="Dismiss feedback">✕</button>
+      </div>
+    </div>
+  }
 
   <!-- Visual Operational Status Timeline -->
   <div class="order-timeline-card" [class.is-cancelled-timeline]="order().status === 'cancelled'">

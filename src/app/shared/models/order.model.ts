@@ -46,3 +46,29 @@ export interface Order {
   adminNote?: string | null;
   statusHistory?: OrderStatusHistoryItem[];
 }
+
+export interface ReorderItem {
+  foodId: number;
+  name: string;
+  quantity: number;
+  currentPrice: number;
+  available: boolean;
+  imageUrl?: string;
+  veg?: boolean;
+  categoryName?: string;
+}
+
+export interface ReorderUnavailableItem {
+  foodId?: number | null;
+  name: string;
+  quantity: number;
+  reason: string;
+}
+
+export interface ReorderPreviewResponse {
+  orderId: number;
+  orderNumber: string;
+  items: ReorderItem[];
+  unavailableItems: ReorderUnavailableItem[];
+  canReorder: boolean;
+}

@@ -125,6 +125,8 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/api/v1/auth/logout").authenticated()
                         // Authenticated Customer Orders Endpoints
                         .requestMatchers("/api/v1/orders/**").authenticated()
+                        // Authenticated Customer Addresses Endpoints
+                        .requestMatchers("/api/v1/addresses/**").authenticated()
                         // Admin-Only Resource Management & Endpoints
                         .requestMatchers("/api/v1/admin/**").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.POST, "/api/v1/categories/**", "/api/v1/foods/**").hasRole("ADMIN")
