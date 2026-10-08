@@ -160,7 +160,7 @@ public class AdminMediaController {
         }
 
         // PNG: 89 50 4E 47
-        if (header[0] == (byte) 0x89 && header[1] == (byte) 0x50 && header[2] == (byte) 0x4E && header[3] == (byte) 0x4E) {
+        if (header[0] == (byte) 0x89 && header[1] == (byte) 0x50 && header[2] == (byte) 0x4E && header[3] == (byte) 0x47) {
             return true;
         }
 
