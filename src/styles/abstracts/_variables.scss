@@ -37,3 +37,131 @@ $space-sm: 1rem;
 $space-md: 2rem;
 $space-lg: 4rem;
 $space-xl: 6rem;
+
+/* =============================================================================
+   RestaurantHub V1.1 Semantic Design Tokens
+   Preserving backward compatibility while providing unified design scale
+============================================================================= */
+
+/* --- Primary Warm Culinary Flame Palette --- */
+$rh-primary-50:  #fff7ed;
+$rh-primary-100: #ffedd5;
+$rh-primary-200: #fed7aa;
+$rh-primary-300: #fdba74;
+$rh-primary-400: #fb923c;
+$rh-primary-500: #f97316;
+$rh-primary-600: #ea580c; // High-contrast interactive default
+$rh-primary-700: #c2410c;
+$rh-primary-800: #9a3412;
+$rh-primary-900: #7c2d12;
+
+/* --- Secondary Culinary Teal --- */
+$rh-secondary-50:  #f0fdfa;
+$rh-secondary-100: #ccfbf1;
+$rh-secondary-500: #14b8a6;
+$rh-secondary-600: #0d9488;
+$rh-secondary-700: #0f766e;
+
+/* --- Accent Saffron / Gold --- */
+$rh-accent-500: #f59e0b;
+$rh-accent-600: #d97706;
+
+/* --- Neutral Canvas & Surface System --- */
+$rh-surface-canvas: #fbf9f6; // Warm light background
+$rh-surface-card:   #ffffff; // Clean white elevated card
+$rh-surface-muted:  #f4f1ec; // Secondary background / input fill
+$rh-surface-subtle: #f9f6f0; // Hover surface
+$rh-surface-admin:  #f8fafc; // Clean slate admin canvas
+$rh-surface-admin-sidebar: #0f172a; // Deep slate admin sidebar
+
+/* --- Typography Contrast Scale --- */
+$rh-text-primary:   #0f172a; // High contrast heading & main body (WCAG AAA)
+$rh-text-secondary: #475569; // Secondary descriptive copy (WCAG AA)
+$rh-text-muted:     #64748b; // Metadata, hints, timestamps
+$rh-text-disabled:  #94a3b8; // Disabled states
+$rh-text-inverse:   #ffffff;
+
+/* --- Borders --- */
+$rh-border-light:   #f1f5f9;
+$rh-border-default: #e2e8f0;
+$rh-border-strong:  #cbd5e1;
+$rh-border-primary: rgba(234, 88, 12, 0.3);
+
+/* --- Dietary Standards (Indian Food Safety Compliant) --- */
+$rh-diet-veg:        #15803d; // Emerald green
+$rh-diet-veg-bg:     #f0fdf4;
+$rh-diet-non-veg:    #b91c1c; // Crimson red
+$rh-diet-non-veg-bg: #fef2f2;
+
+/* --- Operational Order Status Colors --- */
+$rh-status-confirmed:      #0284c7; // Sky blue
+$rh-status-confirmed-bg:   #f0f9ff;
+$rh-status-preparing:      #d97706; // Amber
+$rh-status-preparing-bg:   #fffbeb;
+$rh-status-ready:          #7c3aed; // Purple
+$rh-status-ready-bg:       #f5f3ff;
+$rh-status-dispatch:       #ea580c; // Flame orange
+$rh-status-dispatch-bg:    #fff7ed;
+$rh-status-delivered:      #16a34a; // Emerald green
+$rh-status-delivered-bg:   #f0fdf4;
+$rh-status-cancelled:      #dc2626; // Crimson red
+$rh-status-cancelled-bg:   #fef2f2;
+
+/* --- Semantic Alert Feedback Colors --- */
+$rh-success:    #16a34a;
+$rh-success-bg: #f0fdf4;
+$rh-warning:    #d97706;
+$rh-warning-bg: #fffbeb;
+$rh-danger:     #dc2626;
+$rh-danger-bg:  #fef2f2;
+$rh-info:       #0284c7;
+$rh-info-bg:    #f0f9ff;
+
+/* --- Typography Scale --- */
+$rh-font-sans: 'Roboto', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+$rh-font-mono: 'JetBrains Mono', 'SF Mono', Consolas, monospace;
+
+$rh-text-xs:   0.75rem;   // 12px
+$rh-text-sm:   0.875rem;  // 14px
+$rh-text-base: 1rem;      // 16px
+$rh-text-lg:   1.125rem;  // 18px
+$rh-text-xl:   1.25rem;   // 20px
+$rh-text-2xl:  1.5rem;    // 24px
+$rh-text-3xl:  1.875rem;  // 30px
+$rh-text-4xl:  2.25rem;   // 36px
+
+/* --- Spacing Scale --- */
+$rh-space-1:  0.25rem;  // 4px
+$rh-space-2:  0.5rem;   // 8px
+$rh-space-3:  0.75rem;  // 12px
+$rh-space-4:  1rem;     // 16px
+$rh-space-5:  1.25rem;  // 20px
+$rh-space-6:  1.5rem;   // 24px
+$rh-space-8:  2rem;     // 32px
+$rh-space-10: 2.5rem;  // 40px
+$rh-space-12: 3rem;    // 48px
+$rh-space-16: 4rem;    // 64px
+
+/* --- Radius Scale --- */
+$rh-radius-xs:   4px;
+$rh-radius-sm:   8px;
+$rh-radius-md:   12px;
+$rh-radius-lg:   16px;
+$rh-radius-xl:   24px;
+$rh-radius-full: 9999px;
+
+/* --- Shadow Scale --- */
+$rh-shadow-xs:   0 1px 2px 0 rgba(0, 0, 0, 0.05);
+$rh-shadow-sm:   0 1px 3px 0 rgba(0, 0, 0, 0.08), 0 1px 2px -1px rgba(0, 0, 0, 0.08);
+$rh-shadow-md:   0 4px 6px -1px rgba(0, 0, 0, 0.07), 0 2px 4px -2px rgba(0, 0, 0, 0.05);
+$rh-shadow-lg:   0 10px 15px -3px rgba(0, 0, 0, 0.08), 0 4px 6px -4px rgba(0, 0, 0, 0.04);
+$rh-shadow-xl:   0 20px 25px -5px rgba(0, 0, 0, 0.08), 0 8px 10px -6px rgba(0, 0, 0, 0.04);
+$rh-shadow-glow: 0 0 22px rgba(234, 88, 12, 0.2);
+
+/* --- Focus Rings & Transitions --- */
+$rh-focus-ring: rgba(234, 88, 12, 0.45);
+$rh-focus-ring-offset: 2px;
+
+$rh-transition-fast:   150ms cubic-bezier(0.4, 0, 0.2, 1);
+$rh-transition-normal: 200ms cubic-bezier(0.4, 0, 0.2, 1);
+$rh-transition-smooth: 300ms cubic-bezier(0.4, 0, 0.2, 1);

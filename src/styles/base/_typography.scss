@@ -1,9 +1,12 @@
 @use "../abstracts/variables" as *;
+
 body {
-  font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
-  color: $text-dark;
-  background: $background-light;
+  font-family: var(--rh-font-sans, $rh-font-sans);
+  color: var(--rh-text-primary, $text-dark);
+  background: var(--rh-surface-canvas, $background-light);
   line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
 h1,
@@ -12,20 +15,39 @@ h3,
 h4,
 h5,
 h6 {
-  color: $text-dark;
+  font-family: inherit;
+  color: var(--rh-text-primary, $text-dark);
   font-weight: 700;
+  line-height: 1.25;
+  margin-top: 0;
 }
 
 p {
-  color: $text-light;
+  color: var(--rh-text-secondary, $text-light);
+  line-height: 1.6;
 }
 
 a {
   text-decoration: none;
   color: inherit;
+  transition: color var(--rh-transition-fast, 150ms ease);
+}
+
+button,
+input,
+optgroup,
+select,
+textarea {
+  font-family: inherit;
+  font-size: inherit;
+  line-height: inherit;
 }
 
 button {
-  font: inherit;
   cursor: pointer;
+}
+
+:focus-visible {
+  outline: 2px solid var(--rh-focus-ring, rgba(234, 88, 12, 0.45));
+  outline-offset: var(--rh-focus-ring-offset, 2px);
 }
