@@ -2,232 +2,23 @@
 @use "../../../../styles/abstracts/variables" as *;
 
 .navbar {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 1rem 8%;
+  width: 100%;
   background: $white;
-  box-shadow: $shadow-sm;
+  border-bottom: 1px solid rgba(15, 23, 42, 0.08);
+  box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.04), 0 2px 6px -1px rgba(0, 0, 0, 0.03);
   position: sticky;
   top: 0;
   z-index: 1000;
 }
 
-.logo {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  font-size: 1.5rem;
-  font-weight: bold;
-  color: $primary-color;
-  text-decoration: none;
-  outline: none;
-
-  .nav-logo-img {
-    width: 32px;
-    height: 32px;
-    object-fit: contain;
-    border-radius: 6px;
-  }
-
-  .nav-logo-icon {
-    font-size: 1.5rem;
-  }
-
-  &:focus-visible {
-    outline: 2px solid $primary-color;
-    border-radius: $radius-sm;
-  }
-}
-
-.nav-links {
+.navbar-inner {
+  max-width: 1280px;
+  margin: 0 auto;
+  width: 100%;
   display: flex;
+  justify-content: space-between;
   align-items: center;
-  gap: 2rem;
-  list-style: none;
-  margin: 0;
-  padding: 0;
-
-  a {
-    color: $text-dark;
-    font-weight: 600;
-    text-decoration: none;
-    transition: color 0.2s ease;
-    outline: none;
-
-    &:hover,
-    &.active {
-      color: $primary-color;
-    }
-
-    &:focus-visible {
-      outline: 2px solid $primary-color;
-      border-radius: 4px;
-    }
-  }
-}
-
-.cart-nav-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  position: relative;
-  padding: 0.25rem 0.5rem;
-  border-radius: $radius-sm;
-
-  .cart-nav-icon {
-    font-size: 1.15rem;
-    line-height: 1;
-  }
-}
-
-.cart-badge {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 1.25rem;
-  height: 1.25rem;
-  padding: 0 0.35rem;
-  border-radius: 9999px;
-  background-color: $primary-color;
-  color: $white;
-  font-size: 0.75rem;
-  font-weight: 700;
-  line-height: 1;
-  box-shadow: 0 2px 5px rgba($primary-color, 0.4);
-}
-
-.auth-buttons {
-  display: flex;
-  gap: 1rem;
-}
-
-.login-btn,
-.register-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  text-decoration: none;
-  padding: 0.65rem 1.35rem;
-  border-radius: $radius-sm;
-  border: none;
-  cursor: pointer;
-  font-weight: 600;
-  font-size: 0.9rem;
-  outline: none;
-  transition: all 0.2s ease;
-
-  &:focus-visible {
-    outline: 2px solid $primary-color;
-  }
-}
-
-.login-btn {
-  background: transparent;
-  border: 2px solid $primary-color;
-  color: $primary-color;
-
-  &:hover {
-    background-color: rgba($primary-color, 0.08);
-  }
-}
-
-.register-btn {
-  background: $primary-color;
-  color: $white;
-
-  &:hover {
-    background-color: color.adjust($primary-color, $lightness: -5%);
-  }
-}
-
-.user-nav-section {
-  display: flex;
-  align-items: center;
-  gap: 1rem;
-
-  .admin-portal-btn {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    padding: 0.45rem 0.9rem;
-    border-radius: $radius-sm;
-    background-color: #0f172a;
-    color: #38bdf8;
-    font-weight: 700;
-    font-size: 0.8125rem;
-    text-decoration: none;
-    border: 1px solid #334155;
-    transition: all 0.2s ease;
-
-    &:hover {
-      background-color: #1e293b;
-      color: #7dd3fc;
-      border-color: #475569;
-    }
-
-    &:focus-visible {
-      outline: 2px solid #38bdf8;
-    }
-  }
-
-  .user-greeting {
-    font-size: 0.95rem;
-    color: $text-dark;
-    font-weight: 500;
-
-    strong {
-      color: $primary-color;
-      font-weight: 700;
-    }
-  }
-
-  .profile-btn {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    padding: 0.55rem 1.15rem;
-    border-radius: $radius-sm;
-    background-color: rgba($primary-color, 0.1);
-    color: $primary-color;
-    font-weight: 600;
-    font-size: 0.9rem;
-    text-decoration: none;
-    transition: all 0.2s ease;
-
-    &:hover {
-      background-color: rgba($primary-color, 0.18);
-    }
-
-    &:focus-visible {
-      outline: 2px solid $primary-color;
-    }
-  }
-
-  .logout-btn {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    padding: 0.55rem 1.15rem;
-    border-radius: $radius-sm;
-    background: transparent;
-    border: 1.5px solid #e5e7eb;
-    color: $text-light;
-    font-weight: 600;
-    font-size: 0.9rem;
-    cursor: pointer;
-    transition: all 0.2s ease;
-
-    &:hover {
-      border-color: #dc2626;
-      color: #dc2626;
-      background-color: #fef2f2;
-    }
-
-    &:focus-visible {
-      outline: 2px solid #dc2626;
-    }
-  }
+  padding: 0.85rem 1.5rem;
 }
 
 .nav-brand-bar {
@@ -236,15 +27,325 @@
   justify-content: space-between;
 }
 
+.logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.625rem;
+  font-size: 1.35rem;
+  font-weight: 800;
+  color: $primary-color;
+  text-decoration: none;
+  min-height: 44px;
+  outline: none;
+  transition: transform 0.2s ease;
+
+  .nav-logo-img {
+    width: 32px;
+    height: 32px;
+    object-fit: contain;
+    border-radius: $radius-sm;
+  }
+
+  .nav-logo-icon {
+    font-size: 1.6rem;
+    color: $primary-color;
+    display: inline-flex;
+    align-items: center;
+  }
+
+  .brand-name {
+    letter-spacing: -0.02em;
+    font-weight: 800;
+  }
+
+  &:hover {
+    transform: translateY(-1px);
+  }
+
+  &:focus-visible {
+    outline: 2px solid $primary-color;
+    outline-offset: 2px;
+    border-radius: $radius-sm;
+  }
+}
+
+.nav-menu-wrapper {
+  display: flex;
+  align-items: center;
+  gap: 2rem;
+}
+
+.nav-links {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+
+  a {
+    color: $text-dark;
+    font-weight: 600;
+    font-size: 0.9375rem;
+    text-decoration: none;
+    padding: 0.5rem 0.85rem;
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    border-radius: $radius-sm;
+    transition: all 0.2s ease;
+    outline: none;
+
+    &:hover {
+      color: $primary-color;
+      background-color: rgba($primary-color, 0.08);
+    }
+
+    &.active {
+      color: $primary-color;
+      background-color: rgba($primary-color, 0.1);
+      font-weight: 700;
+    }
+
+    &:focus-visible {
+      outline: 2px solid $primary-color;
+      outline-offset: 2px;
+    }
+  }
+}
+
+.cart-nav-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  position: relative;
+  padding: 0.45rem 0.85rem !important;
+  border-radius: 9999px !important;
+  background-color: #f8fafc;
+  border: 1px solid #e2e8f0;
+  min-height: 44px;
+
+  .cart-nav-icon {
+    font-size: 1.25rem;
+    line-height: 1;
+    color: $text-dark;
+    transition: color 0.2s ease;
+  }
+
+  &:hover {
+    background-color: rgba($primary-color, 0.08) !important;
+    border-color: rgba($primary-color, 0.3) !important;
+
+    .cart-nav-icon {
+      color: $primary-color;
+    }
+  }
+
+  &.active {
+    background-color: rgba($primary-color, 0.1) !important;
+    border-color: $primary-color !important;
+
+    .cart-nav-icon {
+      color: $primary-color;
+    }
+  }
+}
+
+.cart-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.3rem;
+  height: 1.3rem;
+  padding: 0 0.35rem;
+  border-radius: 9999px;
+  background: linear-gradient(135deg, $primary-color, color.adjust($primary-color, $lightness: -8%));
+  color: $white;
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1;
+  box-shadow: 0 2px 5px rgba($primary-color, 0.45);
+  animation: badgePop 2.5s infinite ease-in-out;
+}
+
+@keyframes badgePop {
+  0%, 100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.08);
+  }
+}
+
+.auth-buttons {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.login-btn,
+.register-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+  min-height: 44px;
+  padding: 0.5rem 1.25rem;
+  border-radius: $radius-sm;
+  font-weight: 600;
+  font-size: 0.9rem;
+  outline: none;
+  transition: all 0.2s ease;
+
+  &:focus-visible {
+    outline: 2px solid $primary-color;
+    outline-offset: 2px;
+  }
+}
+
+.login-btn {
+  background: transparent;
+  border: 1.5px solid #cbd5e1;
+  color: $text-dark;
+
+  &:hover {
+    border-color: $primary-color;
+    color: $primary-color;
+    background-color: rgba($primary-color, 0.06);
+  }
+}
+
+.register-btn {
+  background: $primary-color;
+  border: 1.5px solid transparent;
+  color: $white;
+  box-shadow: 0 2px 4px rgba($primary-color, 0.25);
+
+  &:hover {
+    background-color: color.adjust($primary-color, $lightness: -5%);
+    box-shadow: 0 4px 8px rgba($primary-color, 0.35);
+    transform: translateY(-1px);
+  }
+}
+
+.user-nav-section {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+
+  .admin-portal-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+    min-height: 44px;
+    padding: 0.45rem 0.9rem;
+    border-radius: $radius-sm;
+    background-color: #0f172a;
+    color: #f8fafc;
+    font-weight: 600;
+    font-size: 0.8125rem;
+    letter-spacing: 0.01em;
+    text-decoration: none;
+    border: 1px solid #334155;
+    transition: all 0.2s ease;
+
+    .material-symbols-rounded {
+      color: #fb923c;
+    }
+
+    &:hover {
+      background-color: #1e293b;
+      color: #fed7aa;
+      border-color: #ea580c;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.2);
+    }
+
+    &:focus-visible {
+      outline: 2px solid #ea580c;
+      outline-offset: 2px;
+    }
+  }
+
+  .user-greeting {
+    font-size: 0.9375rem;
+    color: $text-light;
+    font-weight: 500;
+
+    strong {
+      color: $text-dark;
+      font-weight: 700;
+    }
+  }
+
+  .profile-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    padding: 0.5rem 1rem;
+    border-radius: $radius-sm;
+    background-color: rgba($primary-color, 0.08);
+    border: 1px solid rgba($primary-color, 0.2);
+    color: $primary-color;
+    font-weight: 600;
+    font-size: 0.9rem;
+    text-decoration: none;
+    transition: all 0.2s ease;
+
+    &:hover {
+      background-color: rgba($primary-color, 0.16);
+      border-color: $primary-color;
+    }
+
+    &.active {
+      background-color: $primary-color;
+      color: $white;
+    }
+
+    &:focus-visible {
+      outline: 2px solid $primary-color;
+      outline-offset: 2px;
+    }
+  }
+
+  .logout-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    padding: 0.5rem 1rem;
+    border-radius: $radius-sm;
+    background: transparent;
+    border: 1.5px solid #e2e8f0;
+    color: #64748b;
+    font-weight: 600;
+    font-size: 0.9rem;
+    cursor: pointer;
+    transition: all 0.2s ease;
+
+    &:hover {
+      border-color: #fca5a5;
+      color: #dc2626;
+      background-color: #fef2f2;
+    }
+
+    &:focus-visible {
+      outline: 2px solid #dc2626;
+      outline-offset: 2px;
+    }
+  }
+}
+
 .mobile-menu-toggle {
   display: none;
   flex-direction: column;
   justify-content: center;
   align-items: center;
   gap: 5px;
-  width: 40px;
-  height: 40px;
-  padding: 8px;
+  width: 44px;
+  height: 44px;
+  padding: 10px;
   background: transparent;
   border: 1px solid #e2e8f0;
   border-radius: $radius-sm;
@@ -254,6 +355,7 @@
 
   &:focus-visible {
     outline: 2px solid $primary-color;
+    outline-offset: 2px;
   }
 
   .hamburger-bar {
@@ -280,36 +382,44 @@
   }
 }
 
-.nav-menu-wrapper {
-  display: flex;
-  align-items: center;
-  gap: 2rem;
-}
-
 .nav-backdrop {
   display: none;
 }
 
 @media (max-width: 768px) {
-  .navbar {
-    display: block;
-    padding: 0.85rem 1.25rem;
-    position: sticky;
-    top: 0;
+  .navbar-inner {
+    padding: 0.75rem 1.25rem;
+    position: relative;
+  }
+
+  .nav-brand-bar {
+    width: 100%;
+  }
+
+  .logo {
+    max-width: calc(100% - 56px);
+
+    .brand-name {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 220px;
+    }
   }
 
   .mobile-menu-toggle {
     display: flex;
+    flex-shrink: 0;
   }
 
   .nav-backdrop {
     display: block;
     position: fixed;
-    top: 60px;
+    top: 64px;
     left: 0;
     right: 0;
     bottom: 0;
-    background-color: rgba(0, 0, 0, 0.45);
+    background-color: rgba(15, 23, 42, 0.5);
     backdrop-filter: blur(2px);
     z-index: 998;
   }
@@ -323,12 +433,12 @@
     flex-direction: column;
     align-items: stretch;
     gap: 1.25rem;
-    padding: 1.5rem 1.25rem;
+    padding: 1.25rem 1.25rem 1.75rem;
     border-bottom: 1px solid #e2e8f0;
-    box-shadow: $shadow-md;
+    box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.05);
     display: none;
     z-index: 999;
-    max-height: calc(100vh - 70px);
+    max-height: calc(100vh - 65px);
     overflow-y: auto;
 
     &.is-open {
@@ -340,7 +450,7 @@
   .nav-links {
     flex-direction: column;
     align-items: stretch;
-    gap: 0.5rem;
+    gap: 0.35rem;
 
     li {
       width: 100%;
@@ -349,6 +459,7 @@
     a {
       display: flex;
       align-items: center;
+      width: 100%;
       padding: 0.75rem 1rem;
       border-radius: $radius-sm;
       font-size: 1rem;
@@ -360,6 +471,11 @@
         color: $primary-color;
       }
     }
+  }
+
+  .cart-nav-link {
+    border-radius: $radius-sm !important;
+    justify-content: flex-start;
   }
 
   .user-nav-section {
@@ -379,6 +495,7 @@
     .logout-btn {
       width: 100%;
       text-align: center;
+      justify-content: center;
       padding: 0.75rem;
     }
   }
@@ -397,6 +514,12 @@
   }
 }
 
+@media (max-width: 360px) {
+  .logo .brand-name {
+    max-width: 160px;
+  }
+}
+
 @keyframes slideDown {
   from {
     opacity: 0;
@@ -405,5 +528,23 @@
   to {
     opacity: 1;
     transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cart-badge {
+    animation: none !important;
+  }
+  .nav-menu-wrapper.is-open {
+    animation: none !important;
+  }
+  .logo,
+  .nav-links a,
+  .login-btn,
+  .register-btn,
+  .user-nav-section a,
+  .user-nav-section button {
+    transition: none !important;
+    transform: none !important;
   }
 }

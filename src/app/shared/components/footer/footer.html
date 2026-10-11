@@ -4,7 +4,7 @@
       <!-- Brand Info -->
       <div class="footer-col brand-col">
         <a routerLink="/" class="footer-logo">
-          <span class="logo-icon" aria-hidden="true">🍽️</span>
+          <span class="logo-icon material-symbols-rounded rh-icon-md" aria-hidden="true">restaurant</span>
           <span class="logo-text">{{ restaurantName() }}</span>
         </a>
         <p class="brand-description">
@@ -18,7 +18,7 @@
             <span class="social-text" aria-hidden="true">IG</span>
           </a>
           <a href="#" class="social-link" [attr.aria-label]="'Follow ' + restaurantName() + ' on X'" rel="noopener noreferrer">
-            <span class="social-text" aria-hidden="true">𝕏</span>
+            <span class="social-text" aria-hidden="true">X</span>
           </a>
           <a href="#" class="social-link" [attr.aria-label]="'Follow ' + restaurantName() + ' on YouTube'" rel="noopener noreferrer">
             <span class="social-text" aria-hidden="true">YT</span>
@@ -53,31 +53,33 @@
         <h4 class="col-heading">Contact &amp; Location</h4>
         <address class="contact-info">
           <p class="contact-item">
-            <span class="contact-icon" aria-hidden="true">📍</span>
+            <span class="contact-icon material-symbols-rounded rh-icon-sm" aria-hidden="true">location_on</span>
             <span>{{ formattedAddress() }}</span>
           </p>
           <p class="contact-item">
-            <span class="contact-icon" aria-hidden="true">📞</span>
+            <span class="contact-icon material-symbols-rounded rh-icon-sm" aria-hidden="true">call</span>
             <a [href]="'tel:+91' + phone()">+91 {{ phone() }}</a>
           </p>
           <p class="contact-item">
-            <span class="contact-icon" aria-hidden="true">✉️</span>
+            <span class="contact-icon material-symbols-rounded rh-icon-sm" aria-hidden="true">mail</span>
             <a [href]="'mailto:' + email()">{{ email() }}</a>
           </p>
           <p class="contact-item">
-            <span class="contact-icon" aria-hidden="true">🕒</span>
+            <span class="contact-icon material-symbols-rounded rh-icon-sm" aria-hidden="true">schedule</span>
             <span>{{ formattedHours() }}</span>
           </p>
           @if (gstin() || fssaiNumber()) {
             <div class="compliance-badges">
               @if (fssaiNumber()) {
                 <span class="compliance-tag" [title]="'FSSAI License: ' + fssaiNumber()">
-                  🛡️ FSSAI: {{ fssaiNumber() }}
+                  <span class="compliance-icon material-symbols-rounded rh-icon-sm" aria-hidden="true">verified_user</span>
+                  <span>FSSAI: {{ fssaiNumber() }}</span>
                 </span>
               }
               @if (gstin()) {
                 <span class="compliance-tag" [title]="'GSTIN: ' + gstin()">
-                  🏢 GSTIN: {{ gstin() }}
+                  <span class="compliance-icon material-symbols-rounded rh-icon-sm" aria-hidden="true">domain</span>
+                  <span>GSTIN: {{ gstin() }}</span>
                 </span>
               }
             </div>
