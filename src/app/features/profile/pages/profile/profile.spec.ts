@@ -226,4 +226,22 @@ describe('Profile', () => {
     expect(fallbackEl).toBeTruthy();
     expect(fallbackEl?.textContent).toContain('No Active Session');
   });
+
+  it('should render editorial header, Phosphor icons, and avoid decorative emojis', () => {
+    const compiled = fixture.nativeElement as HTMLElement;
+
+    // Editorial Header
+    const overline = compiled.querySelector('.profile-overline');
+    const title = compiled.querySelector('.profile-title');
+    expect(overline?.textContent?.trim()).toBe('MY ACCOUNT');
+    expect(title?.textContent?.trim()).toBe('Your profile.');
+
+    // Phosphor Icons
+    const phosphorIcons = compiled.querySelectorAll('i.ph');
+    expect(phosphorIcons.length).toBeGreaterThan(0);
+
+    // No legacy emojis in text content
+    const emojiRegex = /[👤⚡📦🍽️🚪📍🏡📞✓⚠️]/;
+    expect(emojiRegex.test(compiled.textContent || '')).toBe(false);
+  });
 });

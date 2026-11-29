@@ -72,4 +72,25 @@ describe('About', () => {
     expect(menuBtn).toBeTruthy();
     expect(contactBtn).toBeTruthy();
   });
+
+  it('should render editorial header, story image, Phosphor icons, and avoid emojis', () => {
+    const compiled = fixture.nativeElement as HTMLElement;
+
+    // Editorial overline & title
+    const overline = compiled.querySelector('.about-overline');
+    expect(overline?.textContent?.trim()).toBe('ABOUT RESTAURANTHUB');
+
+    // Story photography
+    const img = compiled.querySelector('.story-image') as HTMLImageElement;
+    expect(img).toBeTruthy();
+    expect(img.alt).toBeTruthy();
+
+    // Phosphor icons present
+    const phosphorIcons = compiled.querySelectorAll('i.ph');
+    expect(phosphorIcons.length).toBeGreaterThan(0);
+
+    // No legacy emojis in text content
+    const emojiRegex = /[🌿👨‍🍳⚡🛡️❤️🍲⏱️📍🕒📞]/;
+    expect(emojiRegex.test(compiled.textContent || '')).toBe(false);
+  });
 });

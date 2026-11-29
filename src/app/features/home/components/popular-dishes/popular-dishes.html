@@ -1,44 +1,40 @@
-<section class="popular-section" aria-labelledby="popular-heading">
+<section class="popular-section" aria-labelledby="menu-dishes-heading">
   <div class="popular-container">
     <div class="section-header">
-      <span class="section-badge">Chef's Recommendations</span>
-      <h2 id="popular-heading" class="section-title">Popular Dishes</h2>
-      <p class="section-subtitle">
-        Our most celebrated culinary creations, prepared fresh daily by master chefs using premium ingredients.
-      </p>
+      <div class="header-left">
+        <h2 id="menu-dishes-heading" class="section-title">From the menu</h2>
+        <p class="section-subtitle">A few dishes from the current menu.</p>
+      </div>
+      <div class="header-right">
+        <a routerLink="/menu" class="view-menu-link">View full menu</a>
+      </div>
     </div>
 
     @if (isLoading()) {
-      <div class="dishes-grid loading-grid" aria-label="Loading popular dishes">
+      <div class="dishes-grid loading-grid" aria-label="Loading dishes">
         @for (item of [1, 2, 3]; track item) {
           <div class="dish-skeleton" aria-hidden="true">
-            <div class="skeleton-media shimmer"></div>
+            <div class="skeleton-media"></div>
             <div class="skeleton-body">
-              <div class="skeleton-line tag shimmer"></div>
-              <div class="skeleton-line title shimmer"></div>
-              <div class="skeleton-line desc shimmer"></div>
+              <div class="skeleton-title"></div>
+              <div class="skeleton-desc"></div>
               <div class="skeleton-footer">
-                <div class="skeleton-line price shimmer"></div>
-                <div class="skeleton-button shimmer"></div>
+                <div class="skeleton-price"></div>
+                <div class="skeleton-btn"></div>
               </div>
             </div>
           </div>
         }
       </div>
     } @else if (errorMessage()) {
-      <div class="state-card error-state" role="alert">
-        <div class="state-icon" aria-hidden="true">⚠️</div>
-        <h3 class="state-title">{{ errorMessage() }}</h3>
-        <p class="state-description">We could not load popular recommendations right now.</p>
-        <button type="button" class="retry-btn" (click)="retry()">
-          <span>Try Again</span>
-        </button>
+      <div class="state-container error-state" role="alert">
+        <p class="state-message">We couldn't load menu dishes.</p>
+        <button type="button" class="btn-retry" (click)="retry()">Try again</button>
       </div>
     } @else if (popularDishes().length === 0) {
-      <div class="state-card empty-state" role="status">
-        <div class="state-icon" aria-hidden="true">🍽️</div>
-        <h3 class="state-title">No popular dishes right now</h3>
-        <p class="state-description">Please check our full menu to explore all available gourmet dishes.</p>
+      <div class="state-container empty-state" role="status">
+        <p class="state-message">No dishes are available here right now.</p>
+        <a routerLink="/menu" class="state-link">View full menu</a>
       </div>
     } @else {
       <div class="dishes-grid">

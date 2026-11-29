@@ -2,15 +2,17 @@
   <main class="success-container">
     @if (order(); as currentOrder) {
       <div class="confirmation-card">
-        <!-- Success Animation / Badge -->
+        <!-- Success Header -->
         <div class="success-header">
           <div class="success-icon-badge" aria-hidden="true">
-            <span class="checkmark-icon">✓</span>
+            <svg class="checkmark-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="20 6 9 17 4 12"></polyline>
+            </svg>
           </div>
-          <span class="confirmed-tag">Order Confirmed</span>
+          <span class="confirmed-tag">{{ getOrderStatusLabel(currentOrder.status) }}</span>
           <h1 class="success-title">Order Placed Successfully!</h1>
           <p class="success-subtitle">
-            Your chef-crafted dishes are being prepared with fresh ingredients.
+            Your order has been received and sent to the kitchen.
           </p>
         </div>
 
@@ -30,18 +32,30 @@
           </div>
           <div class="meta-item">
             <span class="meta-label">Order Status</span>
-            <span class="status-badge status-confirmed">Confirmed</span>
+            <span [class]="'status-badge ' + getStatusClass(currentOrder.status)">
+              {{ getOrderStatusLabel(currentOrder.status) }}
+            </span>
           </div>
         </div>
 
-        <!-- Estimated Delivery Banner -->
+        <!-- Delivery Estimate Card -->
         <div class="delivery-estimate-card">
-          <div class="estimate-icon" aria-hidden="true">🛵</div>
+          <div class="estimate-icon" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="10"></circle>
+              <polyline points="12 6 12 12 16 14"></polyline>
+            </svg>
+          </div>
           <div class="estimate-info">
-            <h2 class="estimate-title">Estimated Delivery: ~{{ currentOrder.estimatedDeliveryMinutes || 35 }} Minutes</h2>
+            @if (currentOrder.estimatedDeliveryMinutes && currentOrder.estimatedDeliveryMinutes > 0) {
+              <h2 class="estimate-title">Estimated Delivery: ~{{ currentOrder.estimatedDeliveryMinutes }} Minutes</h2>
+            } @else {
+              <h2 class="estimate-title">Delivery estimate isn't available yet.</h2>
+            }
+
             @if (currentOrder.delivery; as del) {
               <p class="estimate-desc">
-                Delivering hot & fresh to:
+                Delivering to:
                 <strong>{{ del.addressLine1 }}</strong>
                 @if (del.addressLine2) {
                   , {{ del.addressLine2 }}
@@ -58,7 +72,7 @@
               }
             } @else {
               <p class="estimate-desc">
-                Delivering hot & fresh to:
+                Delivering to:
                 <strong>{{ currentOrder.customer.addressLine1 }}</strong>
                 @if (currentOrder.customer.addressLine2) {
                   , {{ currentOrder.customer.addressLine2 }}
@@ -112,6 +126,15 @@
                   <span class="info-label">Email:</span>
                   <span class="info-val">{{ currentOrder.customer.email }}</span>
                 </div>
+                <div class="info-row">
+                  <span class="info-label">Delivery Address:</span>
+                  <span class="info-val">
+                    {{ currentOrder.customer.addressLine1 }}
+                    @if (currentOrder.customer.addressLine2) { , {{ currentOrder.customer.addressLine2 }} }
+                    <br />
+                    {{ currentOrder.customer.city }}, {{ currentOrder.customer.state }} - {{ currentOrder.customer.postalCode }}
+                  </span>
+                </div>
               }
             </div>
           </div>
@@ -151,7 +174,7 @@
               <div class="table-divider" aria-hidden="true"></div>
 
               <div class="bill-row grand-total-bill">
-                <span>Total Amount (COD)</span>
+                <span>Total Amount</span>
                 <span class="grand-amount">
                   {{ currentOrder.total | currency: 'INR' : 'symbol' : '1.0-2' }}
                 </span>
@@ -160,15 +183,15 @@
           </div>
         </div>
 
-        <!-- Action Buttons -->
+        <!-- Action Buttons (Reordered: View My Orders -> Explore More Dishes -> Back to Home) -->
         <div class="action-footer">
-          <a routerLink="/orders" class="btn btn-outline-primary">
+          <a routerLink="/orders" class="btn btn-primary">
             View My Orders
           </a>
-          <a routerLink="/menu" class="btn btn-primary">
+          <a routerLink="/menu" class="btn btn-secondary">
             Explore More Dishes
           </a>
-          <a routerLink="/" class="btn btn-secondary">
+          <a routerLink="/" class="btn btn-tertiary">
             Back to Home
           </a>
         </div>
@@ -176,19 +199,27 @@
     } @else {
       <!-- Graceful Fallback for Direct Visits -->
       <div class="no-order-card" role="status">
-        <div class="no-order-icon" aria-hidden="true">📋</div>
+        <div class="no-order-icon" aria-hidden="true">
+          <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+            <polyline points="14 2 14 8 20 8"></polyline>
+            <line x1="16" y1="13" x2="8" y2="13"></line>
+            <line x1="16" y1="17" x2="8" y2="17"></line>
+            <polyline points="10 9 9 9 8 9"></polyline>
+          </svg>
+        </div>
         <h1 class="no-order-title">No Recent Order Found</h1>
         <p class="no-order-desc">
-          We couldn't find an active order session. If you've just visited this page directly, feel free to browse our mouth-watering menu and place a new order!
+          We couldn't find an active order session. If you've visited this page directly, feel free to browse our menu or check your previous orders.
         </p>
         <div class="action-footer">
-          <a routerLink="/orders" class="btn btn-outline-primary">
+          <a routerLink="/orders" class="btn btn-primary">
             View My Orders
           </a>
-          <a routerLink="/menu" class="btn btn-primary">
+          <a routerLink="/menu" class="btn btn-secondary">
             Explore Menu
           </a>
-          <a routerLink="/" class="btn btn-secondary">
+          <a routerLink="/" class="btn btn-tertiary">
             Back to Home
           </a>
         </div>

@@ -1,48 +1,55 @@
 <section class="categories-section" aria-labelledby="categories-heading">
   <div class="categories-container">
     <div class="section-header">
-      <span class="section-badge">Menu Variety</span>
-      <h2 id="categories-heading" class="section-title">Explore Our Categories</h2>
-      <p class="section-subtitle">
-        Browse hand-crafted recipes across diverse culinary traditions and find your next favorite dish.
-      </p>
+      <span class="section-overline">Explore the menu</span>
+      <div class="header-main-row">
+        <h2 id="categories-heading" class="section-title">Find your next dish.</h2>
+        <a routerLink="/menu" class="view-menu-link">
+          <span>View full menu</span>
+          <i class="ph ph-arrow-right" aria-hidden="true"></i>
+        </a>
+      </div>
+      <p class="section-subtitle">Browse by category.</p>
     </div>
 
     @if (isLoading()) {
-      <div class="categories-grid loading-grid" aria-label="Loading categories">
-        @for (item of [1, 2, 3, 4, 5, 6]; track item) {
-          <div class="category-skeleton" aria-hidden="true">
-            <div class="skeleton-icon shimmer"></div>
-            <div class="skeleton-text-group">
-              <div class="skeleton-line title shimmer"></div>
-              <div class="skeleton-line subtitle shimmer"></div>
-            </div>
-          </div>
+      <div class="category-strip loading-strip" aria-label="Loading categories">
+        @for (item of [1, 2, 3, 4, 5, 6, 7]; track item) {
+          <div class="skeleton-chip shimmer" aria-hidden="true"></div>
         }
       </div>
     } @else if (errorMessage()) {
-      <div class="state-card error-state" role="alert">
-        <div class="state-icon" aria-hidden="true">⚠️</div>
-        <h3 class="state-title">{{ errorMessage() }}</h3>
-        <p class="state-description">Please check your connection or backend server status and try again.</p>
-        <button type="button" class="retry-btn" (click)="retry()">
-          <span>Try Again</span>
+      <div class="category-state-box error-box" role="alert">
+        <p class="state-message">We couldn't load menu categories.</p>
+        <button type="button" class="btn-retry" (click)="retry()">
+          Try again
         </button>
       </div>
     } @else if (categories().length === 0) {
-      <div class="state-card empty-state" role="status">
-        <div class="state-icon" aria-hidden="true">🍽️</div>
-        <h3 class="state-title">No categories found</h3>
-        <p class="state-description">Menu categories are currently being updated. Please check back shortly.</p>
+      <div class="category-state-box" role="status">
+        <p class="state-message">Menu categories are not available right now.</p>
       </div>
     } @else {
-      <div class="categories-grid">
-        @for (category of categories(); track category.id) {
-          <div class="category-item">
-            <app-category-card [category]="category"></app-category-card>
-          </div>
-        }
-      </div>
+      <nav class="category-nav" aria-label="Menu category discovery">
+        <ul class="category-list">
+          <li class="category-item">
+            <a routerLink="/menu" class="category-link">
+              <i class="ph ph-bowl-food" aria-hidden="true"></i>
+              <span>All Dishes</span>
+            </a>
+          </li>
+          @for (category of categories(); track category.id) {
+            <li class="category-item">
+              <a routerLink="/menu" class="category-link">
+                @if (iconForCategory(category); as iconClass) {
+                  <i [class]="'ph ' + iconClass" aria-hidden="true"></i>
+                }
+                <span>{{ category.name }}</span>
+              </a>
+            </li>
+          }
+        </ul>
+      </nav>
     }
   </div>
 </section>

@@ -1,14 +1,22 @@
 <div class="orders-page">
-  <div class="page-header">
-    <div>
+  <!-- Page Header -->
+  <header class="page-header">
+    <div class="header-titles">
+      <span class="orders-overline">FULFILLMENT QUEUE</span>
       <h1 class="page-title">Order Management</h1>
       <p class="page-subtitle">Track, prepare, and advance restaurant orders through fulfillment stages.</p>
     </div>
-    <button type="button" class="btn-refresh" (click)="loadOrders()" [disabled]="isLoading()">
-      <span aria-hidden="true">🔄</span>
+    <button
+      type="button"
+      class="btn-refresh"
+      (click)="loadOrders()"
+      [disabled]="isLoading()"
+      aria-label="Refresh restaurant orders"
+    >
+      <i class="ph ph-arrows-clockwise" aria-hidden="true" [class.spinning]="isLoading()"></i>
       <span>{{ isLoading() ? 'Refreshing...' : 'Refresh Orders' }}</span>
     </button>
-  </div>
+  </header>
 
   <!-- Status Filter Tabs -->
   <div class="filters-bar" role="tablist" aria-label="Order Status Filters">
@@ -26,39 +34,48 @@
     }
   </div>
 
+  <!-- Action Error Alert -->
   @if (actionError()) {
     <div class="error-alert" role="alert">
-      <span class="error-icon" aria-hidden="true">⚠️</span>
-      <span class="error-message">{{ actionError() }}</span>
+      <div class="error-content">
+        <i class="ph ph-warning-circle error-icon" aria-hidden="true"></i>
+        <span class="error-message">{{ actionError() }}</span>
+      </div>
       <button type="button" class="btn-alert-refresh" (click)="loadOrders()">Refresh</button>
     </div>
   }
 
+  <!-- General API Error Alert -->
   @if (error()) {
     <div class="error-alert" role="alert">
       <div class="error-content">
-        <span class="error-icon" aria-hidden="true">⚠️</span>
+        <i class="ph ph-warning-circle error-icon" aria-hidden="true"></i>
         <span class="error-message">{{ error() }}</span>
       </div>
       <button type="button" class="btn-retry" (click)="loadOrders()">Try Again</button>
     </div>
   }
 
+  <!-- Loading State -->
   @if (isLoading() && orders().length === 0) {
-    <div class="loading-container">
+    <div class="loading-container" aria-busy="true">
       <div class="spinner" aria-hidden="true"></div>
       <p>Loading restaurant orders...</p>
     </div>
   } @else if (filteredOrders().length === 0) {
+    <!-- Empty State -->
     <div class="empty-state">
-      <span class="empty-icon" aria-hidden="true">📭</span>
+      <div class="empty-icon-box" aria-hidden="true">
+        <i class="ph ph-tray"></i>
+      </div>
       <h3>No orders found</h3>
       <p>There are no orders matching the '{{ selectedFilter() }}' filter criteria.</p>
     </div>
   } @else {
+    <!-- Orders List -->
     <div class="orders-list">
       @for (order of filteredOrders(); track order.id) {
-        <div class="order-card" [class.is-updating]="updatingOrderId() === order.id">
+        <article class="order-card" [class.is-updating]="updatingOrderId() === order.id">
           <!-- Card Header -->
           <div class="card-header">
             <div class="header-left">
@@ -76,48 +93,74 @@
           </div>
 
           <!-- Operational Status Timeline -->
-          <div class="admin-timeline">
+          <div class="admin-timeline" aria-label="Order Fulfillment Progress">
             <div class="timeline-row">
               <span class="timeline-point" [class.reached]="true">
-                <span class="dot">✓</span> Confirmed
+                <span class="dot" aria-hidden="true"><i class="ph ph-check"></i></span>
+                <span>Confirmed</span>
                 <span class="time">{{ (order.confirmedAt || order.createdAt) | date:'shortTime' }}</span>
               </span>
 
               @if (order.status === 'cancelled') {
                 <span class="timeline-point cancelled-point reached">
-                  <span class="dot">✕</span> Cancelled
+                  <span class="dot" aria-hidden="true"><i class="ph ph-x"></i></span>
+                  <span>Cancelled</span>
                   @if (order.cancelledAt) {
                     <span class="time">{{ order.cancelledAt | date:'shortTime' }}</span>
                   }
                 </span>
               } @else {
                 <span class="timeline-point" [class.reached]="['preparing', 'ready', 'out_for_delivery', 'delivered'].includes(order.status)">
-                  <span class="dot">{{ ['preparing', 'ready', 'out_for_delivery', 'delivered'].includes(order.status) ? '✓' : '○' }}</span>
-                  Preparing
+                  <span class="dot" aria-hidden="true">
+                    @if (['preparing', 'ready', 'out_for_delivery', 'delivered'].includes(order.status)) {
+                      <i class="ph ph-check"></i>
+                    } @else {
+                      <span class="dot-empty"></span>
+                    }
+                  </span>
+                  <span>Preparing</span>
                   @if (order.preparingAt) {
                     <span class="time">{{ order.preparingAt | date:'shortTime' }}</span>
                   }
                 </span>
 
                 <span class="timeline-point" [class.reached]="['ready', 'out_for_delivery', 'delivered'].includes(order.status)">
-                  <span class="dot">{{ ['ready', 'out_for_delivery', 'delivered'].includes(order.status) ? '✓' : '○' }}</span>
-                  Ready
+                  <span class="dot" aria-hidden="true">
+                    @if (['ready', 'out_for_delivery', 'delivered'].includes(order.status)) {
+                      <i class="ph ph-check"></i>
+                    } @else {
+                      <span class="dot-empty"></span>
+                    }
+                  </span>
+                  <span>Ready</span>
                   @if (order.readyAt) {
                     <span class="time">{{ order.readyAt | date:'shortTime' }}</span>
                   }
                 </span>
 
                 <span class="timeline-point" [class.reached]="['out_for_delivery', 'delivered'].includes(order.status)">
-                  <span class="dot">{{ ['out_for_delivery', 'delivered'].includes(order.status) ? '✓' : '○' }}</span>
-                  Out for Delivery
+                  <span class="dot" aria-hidden="true">
+                    @if (['out_for_delivery', 'delivered'].includes(order.status)) {
+                      <i class="ph ph-check"></i>
+                    } @else {
+                      <span class="dot-empty"></span>
+                    }
+                  </span>
+                  <span>Out for Delivery</span>
                   @if (order.outForDeliveryAt) {
                     <span class="time">{{ order.outForDeliveryAt | date:'shortTime' }}</span>
                   }
                 </span>
 
                 <span class="timeline-point" [class.reached]="order.status === 'delivered'">
-                  <span class="dot">{{ order.status === 'delivered' ? '✓' : '○' }}</span>
-                  Delivered
+                  <span class="dot" aria-hidden="true">
+                    @if (order.status === 'delivered') {
+                      <i class="ph ph-check"></i>
+                    } @else {
+                      <span class="dot-empty"></span>
+                    }
+                  </span>
+                  <span>Delivered</span>
                   @if (order.deliveredAt) {
                     <span class="time">{{ order.deliveredAt | date:'shortTime' }}</span>
                   }
@@ -137,7 +180,7 @@
           <div class="card-body">
             <!-- Customer & Delivery Snapshot Details -->
             <div class="info-section">
-              <div class="section-heading">Delivery & Customer Info</div>
+              <div class="section-heading">Delivery &amp; Customer Info</div>
               <div class="info-row">
                 <strong>Customer:</strong> <span>{{ order.customer.fullName }} ({{ order.customer.email }})</span>
               </div>
@@ -152,9 +195,7 @@
                 <div class="info-row address-row">
                   <strong>Address:</strong>
                   <span>
-                    {{ del.addressLine1 }}
-                    @if (del.addressLine2) { , {{ del.addressLine2 }} }
-                    <br />
+                    {{ del.addressLine1 }}@if (del.addressLine2) {, {{ del.addressLine2 }}}<br />
                     {{ del.city }}, {{ del.state }}
                   </span>
                 </div>
@@ -168,7 +209,7 @@
                 </div>
                 @if (del.deliveryInstructions) {
                   <div class="info-row note-row">
-                    <strong>Instructions:</strong> <span>"{{ del.deliveryInstructions }}"</span>
+                    <strong>Instructions:</strong> <span>&ldquo;{{ del.deliveryInstructions }}&rdquo;</span>
                   </div>
                 }
               } @else {
@@ -179,8 +220,7 @@
                   <div class="info-row address-row">
                     <strong>Legacy Address:</strong>
                     <span>
-                      {{ order.customer.addressLine1 }}
-                      @if (order.customer.addressLine2) { , {{ order.customer.addressLine2 }} }
+                      {{ order.customer.addressLine1 }}@if (order.customer.addressLine2) {, {{ order.customer.addressLine2 }}}
                       , {{ order.customer.city }}, {{ order.customer.state }} - {{ order.customer.postalCode }}
                     </span>
                   </div>
@@ -194,7 +234,7 @@
               <ul class="items-list">
                 @for (item of order.items; track item.food.id) {
                   <li class="item-row">
-                    <span class="item-name">{{ item.food.name }} × {{ item.quantity }}</span>
+                    <span class="item-name">{{ item.food.name }} &times; {{ item.quantity }}</span>
                     <span class="item-price">{{ item.food.price * item.quantity | currency:'INR':'symbol':'1.2-2' }}</span>
                   </li>
                 }
@@ -222,7 +262,8 @@
               <span class="note-badge">Staff Note</span>
               @if (editingNoteOrderId() !== order.id) {
                 <button type="button" class="btn-note-edit" (click)="openEditNote(order)">
-                  {{ order.adminNote ? '✏️ Edit Note' : '➕ Add Note' }}
+                  <i class="ph" [class.ph-pencil-simple]="order.adminNote" [class.ph-plus]="!order.adminNote" aria-hidden="true"></i>
+                  <span>{{ order.adminNote ? 'Edit Note' : 'Add Note' }}</span>
                 </button>
               }
             </div>
@@ -249,7 +290,7 @@
                 </div>
               </div>
             } @else if (order.adminNote) {
-              <p class="admin-note-content">"{{ order.adminNote }}"</p>
+              <p class="admin-note-content">&ldquo;{{ order.adminNote }}&rdquo;</p>
             } @else {
               <p class="admin-note-empty">No internal staff notes.</p>
             }
@@ -267,7 +308,8 @@
                   [disabled]="updatingOrderId() === order.id"
                   (click)="updateStatus(order.id, 'preparing')"
                 >
-                  🍳 Start Preparing
+                  <i class="ph ph-cooking-pot" aria-hidden="true"></i>
+                  <span>Start Preparing</span>
                 </button>
                 <button
                   type="button"
@@ -275,7 +317,8 @@
                   [disabled]="updatingOrderId() === order.id"
                   (click)="openCancelModal(order.id)"
                 >
-                  ❌ Cancel Order
+                  <i class="ph ph-x-circle" aria-hidden="true"></i>
+                  <span>Cancel Order</span>
                 </button>
               } @else if (order.status === 'preparing') {
                 <button
@@ -284,7 +327,8 @@
                   [disabled]="updatingOrderId() === order.id"
                   (click)="updateStatus(order.id, 'ready')"
                 >
-                  ✨ Mark Ready
+                  <i class="ph ph-check-circle" aria-hidden="true"></i>
+                  <span>Mark Ready</span>
                 </button>
                 <button
                   type="button"
@@ -292,7 +336,8 @@
                   [disabled]="updatingOrderId() === order.id"
                   (click)="openCancelModal(order.id)"
                 >
-                  ❌ Cancel Order
+                  <i class="ph ph-x-circle" aria-hidden="true"></i>
+                  <span>Cancel Order</span>
                 </button>
               } @else if (order.status === 'ready') {
                 <button
@@ -301,7 +346,8 @@
                   [disabled]="updatingOrderId() === order.id"
                   (click)="updateStatus(order.id, 'out_for_delivery')"
                 >
-                  🛵 Out for Delivery
+                  <i class="ph ph-moped" aria-hidden="true"></i>
+                  <span>Out for Delivery</span>
                 </button>
               } @else if (order.status === 'out_for_delivery') {
                 <button
@@ -310,12 +356,19 @@
                   [disabled]="updatingOrderId() === order.id"
                   (click)="updateStatus(order.id, 'delivered')"
                 >
-                  ✅ Mark Delivered
+                  <i class="ph ph-check-fat" aria-hidden="true"></i>
+                  <span>Mark Delivered</span>
                 </button>
               } @else if (order.status === 'delivered') {
-                <span class="status-terminal-label completed">Order Completed & Delivered</span>
+                <span class="status-terminal-label completed">
+                  <i class="ph ph-check-circle" aria-hidden="true"></i>
+                  <span>Order Completed &amp; Delivered</span>
+                </span>
               } @else if (order.status === 'cancelled') {
-                <span class="status-terminal-label cancelled">Order Cancelled</span>
+                <span class="status-terminal-label cancelled">
+                  <i class="ph ph-x-circle" aria-hidden="true"></i>
+                  <span>Order Cancelled</span>
+                </span>
               }
             </div>
 
@@ -326,7 +379,7 @@
               </div>
             }
           </div>
-        </div>
+        </article>
       }
     </div>
   }
@@ -337,7 +390,9 @@
       <div class="admin-modal-dialog" (click)="$event.stopPropagation()" role="dialog" aria-modal="true">
         <div class="admin-modal-header">
           <h3 class="modal-title">Cancel Order #{{ cancellingOrderId() }}</h3>
-          <button type="button" class="modal-close" (click)="closeCancelModal()" [disabled]="isSubmittingCancel()">✕</button>
+          <button type="button" class="modal-close" (click)="closeCancelModal()" [disabled]="isSubmittingCancel()" aria-label="Close cancel dialog">
+            <i class="ph ph-x" aria-hidden="true"></i>
+          </button>
         </div>
 
         <div class="admin-modal-body">
@@ -357,7 +412,8 @@
 
           @if (adminCancelError()) {
             <div class="modal-error" role="alert">
-              ⚠️ {{ adminCancelError() }}
+              <i class="ph ph-warning-circle" aria-hidden="true"></i>
+              <span>{{ adminCancelError() }}</span>
             </div>
           }
         </div>

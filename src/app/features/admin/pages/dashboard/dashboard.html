@@ -1,27 +1,28 @@
 <div class="dashboard-page">
   <!-- Page Header -->
-  <div class="page-header">
-    <div>
-      <h1 class="page-title">Operations & Sales Dashboard</h1>
+  <header class="page-header">
+    <div class="header-titles">
+      <span class="dashboard-overline">OPERATIONS DASHBOARD</span>
+      <h1 class="page-title">Operations &amp; Sales Dashboard</h1>
       <p class="page-subtitle">Real-time operational metrics, realized revenue, and sales performance reports.</p>
     </div>
     <div class="header-actions">
-      <button type="button" class="btn-refresh" (click)="refreshAll()" [disabled]="isLoading()">
-        <span aria-hidden="true" [class.spinning]="isLoading()">🔄</span>
+      <button type="button" class="btn-refresh" (click)="refreshAll()" [disabled]="isLoading()" aria-label="Refresh operational metrics">
+        <i class="ph ph-arrows-clockwise" aria-hidden="true" [class.spinning]="isLoading()"></i>
         <span>{{ isLoading() ? 'Refreshing...' : 'Refresh All' }}</span>
       </button>
       <a routerLink="/admin/orders" class="btn-primary-action">
         <span>Manage Orders</span>
-        <span aria-hidden="true">→</span>
+        <i class="ph ph-arrow-right" aria-hidden="true"></i>
       </a>
     </div>
-  </div>
+  </header>
 
   <!-- API Error Alert -->
   @if (error()) {
     <div class="error-alert" role="alert">
       <div class="error-content">
-        <span class="error-icon" aria-hidden="true">⚠️</span>
+        <i class="ph ph-warning-circle error-icon" aria-hidden="true"></i>
         <span class="error-message">{{ error() }}</span>
       </div>
       <button type="button" class="btn-retry" (click)="refreshAll()">Try Again</button>
@@ -45,12 +46,12 @@
     <section class="dashboard-section" aria-label="Today's Performance Summary">
       <div class="section-header-row">
         <div>
+          <span class="section-tag" aria-hidden="true">Overview</span>
           <h2 class="section-title">Today's Performance</h2>
           <p class="section-subtitle">Realized metrics calculated in restaurant timezone (Asia/Kolkata).</p>
         </div>
-        <span class="live-pulse-badge">
-          <span class="pulse-dot" aria-hidden="true"></span>
-          Live Business Data
+        <span class="overview-pill">
+          <span>ADMIN OVERVIEW</span>
         </span>
       </div>
 
@@ -60,7 +61,9 @@
         <div class="metric-card today-orders-card">
           <div class="metric-header">
             <span class="metric-label">TODAY'S ORDERS</span>
-            <span class="metric-icon" aria-hidden="true">📦</span>
+            <div class="metric-icon-box" aria-hidden="true">
+              <i class="ph ph-package"></i>
+            </div>
           </div>
           <div class="metric-value">{{ analytics()?.todayOrders ?? 0 }}</div>
           <div class="metric-footer">Orders placed today</div>
@@ -70,7 +73,9 @@
         <div class="metric-card revenue-card">
           <div class="metric-header">
             <span class="metric-label">TODAY'S REVENUE</span>
-            <span class="metric-icon" aria-hidden="true">💰</span>
+            <div class="metric-icon-box" aria-hidden="true">
+              <i class="ph ph-currency-inr"></i>
+            </div>
           </div>
           <div class="metric-value">{{ formatCurrency(analytics()?.todayRevenue) }}</div>
           <div class="metric-footer">Realized from delivered orders only</div>
@@ -80,7 +85,9 @@
         <div class="metric-card active-card">
           <div class="metric-header">
             <span class="metric-label">ACTIVE ORDERS</span>
-            <span class="metric-icon" aria-hidden="true">⚡</span>
+            <div class="metric-icon-box" aria-hidden="true">
+              <i class="ph ph-lightning"></i>
+            </div>
           </div>
           <div class="metric-value">{{ analytics()?.activeOrders ?? 0 }}</div>
           <div class="metric-footer">In kitchen or out for delivery</div>
@@ -90,7 +97,9 @@
         <div class="metric-card aov-card">
           <div class="metric-header">
             <span class="metric-label">AVERAGE ORDER VALUE</span>
-            <span class="metric-icon" aria-hidden="true">📊</span>
+            <div class="metric-icon-box" aria-hidden="true">
+              <i class="ph ph-chart-bar"></i>
+            </div>
           </div>
           <div class="metric-value">{{ formatCurrency(analytics()?.averageOrderValue) }}</div>
           <div class="metric-footer">Per delivered order today</div>
@@ -100,17 +109,21 @@
         <div class="metric-card delivered-card">
           <div class="metric-header">
             <span class="metric-label">DELIVERED ORDERS</span>
-            <span class="metric-icon" aria-hidden="true">✅</span>
+            <div class="metric-icon-box icon-delivered" aria-hidden="true">
+              <i class="ph ph-check-circle"></i>
+            </div>
           </div>
           <div class="metric-value">{{ analytics()?.todayDelivered ?? 0 }}</div>
-          <div class="metric-footer">Fulfilled & revenue realized</div>
+          <div class="metric-footer">Fulfilled &amp; revenue realized</div>
         </div>
 
         <!-- Cancelled Orders Today -->
         <div class="metric-card cancelled-card">
           <div class="metric-header">
             <span class="metric-label">CANCELLED ORDERS</span>
-            <span class="metric-icon" aria-hidden="true">🛑</span>
+            <div class="metric-icon-box icon-cancelled" aria-hidden="true">
+              <i class="ph ph-x-circle"></i>
+            </div>
           </div>
           <div class="metric-value">{{ analytics()?.todayCancelled ?? 0 }}</div>
           <div class="metric-footer">Excluded from revenue</div>
@@ -122,12 +135,13 @@
     <section class="dashboard-section" aria-label="Order Status Overview">
       <div class="section-header-row">
         <div>
+          <span class="section-tag" aria-hidden="true">Operations Flow</span>
           <h2 class="section-title">Status Overview</h2>
           <p class="section-subtitle">Real order distribution across the complete fulfillment lifecycle.</p>
         </div>
         <a routerLink="/admin/orders" class="link-manage-orders">
           <span>Open Order Workflow</span>
-          <span aria-hidden="true">→</span>
+          <i class="ph ph-arrow-right" aria-hidden="true"></i>
         </a>
       </div>
 
@@ -135,7 +149,7 @@
         <div class="status-card status-confirmed">
           <div class="status-top">
             <span class="status-badge badge-confirmed">CONFIRMED</span>
-            <span class="status-icon" aria-hidden="true">🔔</span>
+            <i class="ph ph-bell status-icon" aria-hidden="true"></i>
           </div>
           <div class="status-count">{{ analytics()?.confirmedOrders ?? 0 }}</div>
           <div class="status-hint">Awaiting kitchen preparation</div>
@@ -144,7 +158,7 @@
         <div class="status-card status-preparing">
           <div class="status-top">
             <span class="status-badge badge-preparing">PREPARING</span>
-            <span class="status-icon" aria-hidden="true">🍳</span>
+            <i class="ph ph-cooking-pot status-icon" aria-hidden="true"></i>
           </div>
           <div class="status-count">{{ analytics()?.preparingOrders ?? 0 }}</div>
           <div class="status-hint">Actively cooking in kitchen</div>
@@ -153,16 +167,16 @@
         <div class="status-card status-ready">
           <div class="status-top">
             <span class="status-badge badge-ready">READY</span>
-            <span class="status-icon" aria-hidden="true">📦</span>
+            <i class="ph ph-package status-icon" aria-hidden="true"></i>
           </div>
           <div class="status-count">{{ analytics()?.readyOrders ?? 0 }}</div>
-          <div class="status-hint">Packaged & waiting for courier</div>
+          <div class="status-hint">Packaged &amp; waiting for courier</div>
         </div>
 
         <div class="status-card status-delivery">
           <div class="status-top">
             <span class="status-badge badge-delivery">OUT FOR DELIVERY</span>
-            <span class="status-icon" aria-hidden="true">🛵</span>
+            <i class="ph ph-moped status-icon" aria-hidden="true"></i>
           </div>
           <div class="status-count">{{ analytics()?.outForDeliveryOrders ?? 0 }}</div>
           <div class="status-hint">En route to customer address</div>
@@ -171,7 +185,7 @@
         <div class="status-card status-delivered">
           <div class="status-top">
             <span class="status-badge badge-delivered">DELIVERED</span>
-            <span class="status-icon" aria-hidden="true">✅</span>
+            <i class="ph ph-check-circle status-icon" aria-hidden="true"></i>
           </div>
           <div class="status-count">{{ analytics()?.deliveredOrders ?? 0 }}</div>
           <div class="status-hint">Fulfillment completed</div>
@@ -180,7 +194,7 @@
         <div class="status-card status-cancelled">
           <div class="status-top">
             <span class="status-badge badge-cancelled">CANCELLED</span>
-            <span class="status-icon" aria-hidden="true">❌</span>
+            <i class="ph ph-x-circle status-icon" aria-hidden="true"></i>
           </div>
           <div class="status-count">{{ analytics()?.cancelledOrders ?? 0 }}</div>
           <div class="status-hint">Cancelled with audit record</div>
@@ -192,7 +206,8 @@
     <section class="dashboard-section reports-section" id="reports" aria-label="Sales Reports">
       <div class="reports-header">
         <div>
-          <h2 class="section-title">Sales Reports & Trends</h2>
+          <span class="section-tag" aria-hidden="true">Analytics</span>
+          <h2 class="section-title">Sales Reports &amp; Trends</h2>
           <p class="section-subtitle">Aggregated sales performance with daily trend and top revenue dishes.</p>
         </div>
 
@@ -256,7 +271,7 @@
       <!-- Date Range Error Message -->
       @if (dateRangeError()) {
         <div class="date-range-error" role="alert">
-          <span aria-hidden="true">⚠️</span>
+          <i class="ph ph-warning-circle" aria-hidden="true"></i>
           <span>{{ dateRangeError() }}</span>
         </div>
       }
@@ -299,12 +314,14 @@
         <div class="trend-card">
           <div class="trend-card-header">
             <h3 class="trend-card-title">Daily Sales Trend</h3>
-            <span class="trend-card-badge">Delivered Orders & Realized Revenue</span>
+            <span class="trend-card-badge">Delivered Orders &amp; Realized Revenue</span>
           </div>
 
           @if (rep.dailyTrend.length === 0) {
             <div class="zero-data-state">
-              <span class="zero-data-icon" aria-hidden="true">📊</span>
+              <div class="zero-icon-box" aria-hidden="true">
+                <i class="ph ph-chart-bar"></i>
+              </div>
               <p class="zero-data-title">No Delivered Sales In This Period</p>
               <p class="zero-data-desc">Delivered orders will automatically populate this sales trend graph.</p>
             </div>
@@ -332,7 +349,9 @@
         </div>
       } @else {
         <div class="zero-data-state">
-          <span class="zero-data-icon" aria-hidden="true">📈</span>
+          <div class="zero-icon-box" aria-hidden="true">
+            <i class="ph ph-trend-up"></i>
+          </div>
           <p class="zero-data-title">Loading Sales Data...</p>
         </div>
       }
@@ -342,6 +361,7 @@
     <section class="dashboard-section" aria-label="Top Selling Items">
       <div class="section-header-row">
         <div>
+          <span class="section-tag" aria-hidden="true">Rankings</span>
           <h2 class="section-title">Top Selling Items</h2>
           <p class="section-subtitle">Calculated exclusively from delivered order item snapshots.</p>
         </div>
@@ -350,7 +370,9 @@
 
       @if (topSellingItemsList().length === 0) {
         <div class="zero-data-state">
-          <span class="zero-data-icon" aria-hidden="true">🍽</span>
+          <div class="zero-icon-box" aria-hidden="true">
+            <i class="ph ph-fork-knife"></i>
+          </div>
           <p class="zero-data-title">No Delivered Items Sold Yet</p>
           <p class="zero-data-desc">Dishes from delivered orders will automatically rank here.</p>
         </div>
@@ -388,18 +410,21 @@
     <section class="dashboard-section" aria-label="Recent Orders">
       <div class="section-header-row">
         <div>
+          <span class="section-tag" aria-hidden="true">Live Orders</span>
           <h2 class="section-title">Recent Orders</h2>
           <p class="section-subtitle">Latest orders received with real-time status.</p>
         </div>
         <a routerLink="/admin/orders" class="link-manage-orders">
           <span>View All Orders</span>
-          <span aria-hidden="true">→</span>
+          <i class="ph ph-arrow-right" aria-hidden="true"></i>
         </a>
       </div>
 
       @if (recentOrdersList().length === 0) {
         <div class="zero-data-state">
-          <span class="zero-data-icon" aria-hidden="true">📋</span>
+          <div class="zero-icon-box" aria-hidden="true">
+            <i class="ph ph-clipboard-text"></i>
+          </div>
           <p class="zero-data-title">No Recent Orders Found</p>
           <p class="zero-data-desc">Incoming customer orders will appear here automatically.</p>
         </div>

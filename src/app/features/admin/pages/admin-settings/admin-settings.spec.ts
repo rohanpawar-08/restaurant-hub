@@ -225,4 +225,27 @@ describe('AdminSettings', () => {
     expect(settingsServiceMock.updateAdminOperatingHours).toHaveBeenCalled();
     expect(component.hoursSuccess()?.toLowerCase()).toContain('operating hours updated successfully');
   });
+
+  it('editorial styling: renders editorial overline, title, Phosphor icons, and no legacy emojis', () => {
+    fixture = TestBed.createComponent(AdminSettings);
+    component = fixture.componentInstance;
+    fixture.detectChanges();
+
+    const compiled = fixture.nativeElement as HTMLElement;
+
+    // Overline & title
+    const overline = compiled.querySelector('.admin-overline');
+    expect(overline?.textContent?.trim()).toBe('CONFIGURATION');
+
+    const title = compiled.querySelector('.page-title');
+    expect(title?.textContent).toContain('Restaurant Settings & Branding');
+
+    // Phosphor icons present
+    const phosphorIcons = compiled.querySelectorAll('i.ph');
+    expect(phosphorIcons.length).toBeGreaterThan(0);
+
+    // No legacy emojis in rendered markup
+    const emojiRegex = /[💾✅⚠️✕📁⏳ℹ️]/;
+    expect(emojiRegex.test(compiled.textContent || '')).toBe(false);
+  });
 });

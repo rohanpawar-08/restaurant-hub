@@ -7,6 +7,7 @@ import { Checkout } from './checkout';
 import { CartService } from '../../../../core/services/cart.service';
 import { OrderService } from '../../../../core/services/order.service';
 import { AuthService } from '../../../../core/services/auth.service';
+import { AddressService } from '../../../../core/services/address.service';
 import { Order } from '../../../../shared/models/order.model';
 import { Food } from '../../../../shared/models/food.model';
 import { User } from '../../../../shared/models/user.model';
@@ -20,6 +21,7 @@ describe('Checkout', () => {
   let cartService: CartService;
   let orderService: OrderService;
   let authService: AuthService;
+  let addressService: AddressService;
   let router: Router;
   let settingsServiceMock: {
     isAcceptingOrders: ReturnType<typeof signal<boolean>>;
@@ -105,6 +107,7 @@ describe('Checkout', () => {
         CartService,
         OrderService,
         AuthService,
+        AddressService,
         { provide: RestaurantSettingsService, useValue: settingsServiceMock },
       ],
     }).compileComponents();
@@ -112,6 +115,7 @@ describe('Checkout', () => {
     cartService = TestBed.inject(CartService);
     orderService = TestBed.inject(OrderService);
     authService = TestBed.inject(AuthService);
+    addressService = TestBed.inject(AddressService);
     router = TestBed.inject(Router);
 
     cartService.clearCart();
@@ -680,6 +684,191 @@ describe('Checkout', () => {
     expect(component.checkoutForm.get('addressLine1')?.value).toBe('');
     expect(component.checkoutForm.get('pincode')?.value).toBe('');
     // User info defaults remain for recipient
+    expect(component.checkoutForm.get('recipientName')?.value).toBe('Rohan Pawar');
+  });
+
+  it('Phase 1: should render editorial header with DM Serif heading, overline, Phosphor icons, and no guarantee block', async () => {
+    cartService.addToCart(mockFood);
+    fixture = TestBed.createComponent(Checkout);
+    component = fixture.componentInstance;
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    const compiled = fixture.nativeElement as HTMLElement;
+
+    // Editorial Header
+    const overline = compiled.querySelector('.checkout-overline');
+    expect(overline?.textContent?.trim()).toBe('CHECKOUT');
+
+    const title = compiled.querySelector('.checkout-title');
+    expect(title?.textContent?.trim()).toBe('Complete your order.');
+
+    // Breadcrumbs link back to cart
+    const breadcrumbLink = compiled.querySelector('.breadcrumb-link');
+    expect(breadcrumbLink?.getAttribute('href') || breadcrumbLink?.getAttribute('ng-reflect-router-link')).toContain('cart');
+    expect(breadcrumbLink?.querySelector('.ph.ph-arrow-left')).toBeTruthy();
+
+    // Payment options render Phosphor icon without raw emojis
+    const optionIcons = compiled.querySelectorAll('.option-icon i.ph');
+    expect(optionIcons.length).toBeGreaterThan(0);
+    expect(compiled.querySelector('.option-icon i.ph-money')).toBeTruthy();
+    expect(compiled.querySelector('.option-icon i.ph-device-mobile')).toBeTruthy();
+    expect(compiled.querySelector('.option-icon i.ph-credit-card')).toBeTruthy();
+
+    // Guarantee claims block is removed
+    expect(compiled.querySelector('.checkout-guarantee')).toBeNull();
+  });
+
+  it('Phase 2: pressing Enter on a saved-address card selects that address and populates form fields', async () => {
+    cartService.addToCart(mockFood);
+    (authService as any).currentUserState.set(mockUser);
+    const sampleAddress = {
+      id: 99,
+      label: 'Home',
+      recipientName: 'Aarav Sharma',
+      recipientPhone: '9876543210',
+      addressLine1: '402 Sunshine Tower',
+      addressLine2: 'Wing B',
+      landmark: 'Near City Mall',
+      city: 'Pune',
+      state: 'Maharashtra',
+      pincode: '411001',
+      isDefault: false,
+      createdAt: '2026-09-29T10:00:00Z',
+      updatedAt: '2026-09-29T10:00:00Z',
+    };
+    (addressService as any).addressesState.set([sampleAddress]);
+
+    fixture = TestBed.createComponent(Checkout);
+    component = fixture.componentInstance;
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    component.selectedAddressId.set(null);
+    fixture.detectChanges();
+
+    const addressCard = fixture.nativeElement.querySelector('.saved-address-pill-card') as HTMLElement;
+    expect(addressCard).toBeTruthy();
+
+    addressCard.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', code: 'Enter', bubbles: true }));
+    fixture.detectChanges();
+
+    expect(component.selectedAddressId()).toBe(99);
+    expect(component.checkoutForm.get('recipientName')?.value).toBe('Aarav Sharma');
+    expect(component.checkoutForm.get('phone')?.value).toBe('9876543210');
+    expect(component.checkoutForm.get('addressLine1')?.value).toBe('402 Sunshine Tower');
+    expect(component.checkoutForm.get('city')?.value).toBe('Pune');
+    expect(component.checkoutForm.get('pincode')?.value).toBe('411001');
+  });
+
+  it('Phase 2: pressing Space on a saved-address card selects address and prevents default scrolling', async () => {
+    cartService.addToCart(mockFood);
+    (authService as any).currentUserState.set(mockUser);
+    const sampleAddress = {
+      id: 101,
+      label: 'Office',
+      recipientName: 'Aarav Sharma',
+      recipientPhone: '9876543210',
+      addressLine1: '801 Tech Park',
+      addressLine2: '',
+      landmark: '',
+      city: 'Pune',
+      state: 'Maharashtra',
+      pincode: '411001',
+      isDefault: false,
+      createdAt: '2026-09-29T10:00:00Z',
+      updatedAt: '2026-09-29T10:00:00Z',
+    };
+    (addressService as any).addressesState.set([sampleAddress]);
+
+    fixture = TestBed.createComponent(Checkout);
+    component = fixture.componentInstance;
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    component.selectedAddressId.set(null);
+    fixture.detectChanges();
+
+    const addressCard = fixture.nativeElement.querySelector('.saved-address-pill-card') as HTMLElement;
+    expect(addressCard).toBeTruthy();
+
+    const spaceEvent = new KeyboardEvent('keydown', { key: ' ', code: 'Space', cancelable: true, bubbles: true });
+    const preventDefaultSpy = vi.spyOn(spaceEvent, 'preventDefault');
+
+    addressCard.dispatchEvent(spaceEvent);
+    fixture.detectChanges();
+
+    expect(preventDefaultSpy).toHaveBeenCalled();
+    expect(component.selectedAddressId()).toBe(101);
+    expect(component.checkoutForm.get('addressLine1')?.value).toBe('801 Tech Park');
+  });
+
+  it('Phase 2: PIN status container exposes role="status" and aria-live="polite" when rendered', async () => {
+    cartService.addToCart(mockFood);
+    fixture = TestBed.createComponent(Checkout);
+    component = fixture.componentInstance;
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    component.checkoutForm.get('pincode')?.setValue('416001');
+    component.availabilityLoading.set(false);
+    component.availability.set({
+      acceptingOrders: true,
+      currentlyOpen: true,
+      pincodeServiceable: true,
+      canPlaceOrder: true,
+      minimumOrderAmount: 0,
+      deliveryFee: 40,
+      freeDeliveryThreshold: 500,
+      estimatedDeliveryMinutes: 35,
+      message: 'Delivery available for 416001',
+    });
+    fixture.detectChanges();
+
+    const statusBox = fixture.nativeElement.querySelector('.pincode-status-box') as HTMLElement;
+    expect(statusBox).toBeTruthy();
+    expect(statusBox.getAttribute('role')).toBe('status');
+    expect(statusBox.getAttribute('aria-live')).toBe('polite');
+  });
+
+  it('Phase 2: activating the different-address button clears selection and resets delivery fields', async () => {
+    cartService.addToCart(mockFood);
+    (authService as any).currentUserState.set(mockUser);
+    const sampleAddress = {
+      id: 99,
+      label: 'Home',
+      recipientName: 'Aarav Sharma',
+      recipientPhone: '9876543210',
+      addressLine1: '402 Sunshine Tower',
+      addressLine2: 'Wing B',
+      landmark: 'Near City Mall',
+      city: 'Pune',
+      state: 'Maharashtra',
+      pincode: '411001',
+      isDefault: true,
+      createdAt: '2026-09-29T10:00:00Z',
+      updatedAt: '2026-09-29T10:00:00Z',
+    };
+    (addressService as any).addressesState.set([sampleAddress]);
+
+    fixture = TestBed.createComponent(Checkout);
+    component = fixture.componentInstance;
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    component.selectSavedAddress(sampleAddress);
+    fixture.detectChanges();
+    expect(component.selectedAddressId()).toBe(99);
+
+    const differentAddressBtn = fixture.nativeElement.querySelector('.btn-different-address') as HTMLButtonElement;
+    expect(differentAddressBtn).toBeTruthy();
+
+    differentAddressBtn.click();
+    fixture.detectChanges();
+
+    expect(component.selectedAddressId()).toBeNull();
+    expect(component.checkoutForm.get('addressLine1')?.value).toBe('');
+    expect(component.checkoutForm.get('pincode')?.value).toBe('');
     expect(component.checkoutForm.get('recipientName')?.value).toBe('Rohan Pawar');
   });
 });

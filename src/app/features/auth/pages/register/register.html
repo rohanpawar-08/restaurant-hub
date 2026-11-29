@@ -3,15 +3,15 @@
 
     <!-- Card Header -->
     <header class="auth-header">
-      <div class="brand-badge" aria-hidden="true">🍽</div>
-      <h1 id="register-heading" class="auth-title">Create an Account</h1>
-      <p class="auth-subtitle">Join RestaurantHub to order chef-crafted dishes and track deliveries.</p>
+      <span class="auth-overline">CREATE AN ACCOUNT</span>
+      <h1 id="register-heading" class="auth-title">A better way to order.</h1>
+      <p class="auth-subtitle">Create your account to place and manage your orders.</p>
     </header>
 
     <!-- Error Banner -->
     @if (errorMessage()) {
       <div class="auth-alert error-alert" role="alert">
-        <span class="alert-icon" aria-hidden="true">⚠️</span>
+        <i class="ph ph-warning-circle alert-icon" aria-hidden="true"></i>
         <div class="alert-content">
           <p>{{ errorMessage() }}</p>
         </div>
@@ -24,7 +24,7 @@
       <!-- Full Name -->
       <div class="form-group" [class.has-error]="isFieldInvalid('fullName')">
         <label for="fullName" class="form-label">
-          Full Name <span class="required-star">*</span>
+          Full name <span class="required-star" aria-hidden="true">*</span>
         </label>
         <input
           id="fullName"
@@ -34,9 +34,11 @@
           [class.is-invalid]="isFieldInvalid('fullName')"
           placeholder="e.g. Rohan Pawar"
           autocomplete="name"
+          [attr.aria-invalid]="isFieldInvalid('fullName')"
+          [attr.aria-describedby]="isFieldInvalid('fullName') ? 'fullName-error' : null"
         />
         @if (isFieldInvalid('fullName')) {
-          <span class="field-error" role="alert">
+          <span id="fullName-error" class="field-error" role="alert">
             {{ getFieldError('fullName') }}
           </span>
         }
@@ -45,7 +47,7 @@
       <!-- Email -->
       <div class="form-group" [class.has-error]="isFieldInvalid('email')">
         <label for="email" class="form-label">
-          Email Address <span class="required-star">*</span>
+          Email address <span class="required-star" aria-hidden="true">*</span>
         </label>
         <input
           id="email"
@@ -55,9 +57,11 @@
           [class.is-invalid]="isFieldInvalid('email')"
           placeholder="e.g. rohan@restauranthub.com"
           autocomplete="email"
+          [attr.aria-invalid]="isFieldInvalid('email')"
+          [attr.aria-describedby]="isFieldInvalid('email') ? 'email-error' : null"
         />
         @if (isFieldInvalid('email')) {
-          <span class="field-error" role="alert">
+          <span id="email-error" class="field-error" role="alert">
             {{ getFieldError('email') }}
           </span>
         }
@@ -66,7 +70,7 @@
       <!-- Phone Number -->
       <div class="form-group" [class.has-error]="isFieldInvalid('phone')">
         <label for="phone" class="form-label">
-          Mobile Number <span class="required-star">*</span>
+          Mobile number <span class="required-star" aria-hidden="true">*</span>
         </label>
         <input
           id="phone"
@@ -76,9 +80,11 @@
           [class.is-invalid]="isFieldInvalid('phone')"
           placeholder="e.g. 9876543210"
           autocomplete="tel"
+          [attr.aria-invalid]="isFieldInvalid('phone')"
+          [attr.aria-describedby]="isFieldInvalid('phone') ? 'phone-error' : null"
         />
         @if (isFieldInvalid('phone')) {
-          <span class="field-error" role="alert">
+          <span id="phone-error" class="field-error" role="alert">
             {{ getFieldError('phone') }}
           </span>
         }
@@ -87,7 +93,7 @@
       <!-- Password -->
       <div class="form-group" [class.has-error]="isFieldInvalid('password')">
         <label for="password" class="form-label">
-          Password <span class="required-star">*</span>
+          Password <span class="required-star" aria-hidden="true">*</span>
         </label>
         <div class="password-input-wrap">
           <input
@@ -98,6 +104,8 @@
             [class.is-invalid]="isFieldInvalid('password')"
             placeholder="Minimum 8 characters"
             autocomplete="new-password"
+            [attr.aria-invalid]="isFieldInvalid('password')"
+            [attr.aria-describedby]="isFieldInvalid('password') ? 'password-error' : null"
           />
           <button
             type="button"
@@ -105,11 +113,15 @@
             [attr.aria-label]="showPassword() ? 'Hide password' : 'Show password'"
             (click)="togglePasswordVisibility()"
           >
-            {{ showPassword() ? '👁️' : '🙈' }}
+            @if (showPassword()) {
+              <i class="ph ph-eye-slash" aria-hidden="true"></i>
+            } @else {
+              <i class="ph ph-eye" aria-hidden="true"></i>
+            }
           </button>
         </div>
         @if (isFieldInvalid('password')) {
-          <span class="field-error" role="alert">
+          <span id="password-error" class="field-error" role="alert">
             {{ getFieldError('password') }}
           </span>
         }
@@ -118,7 +130,7 @@
       <!-- Confirm Password -->
       <div class="form-group" [class.has-error]="isFieldInvalid('confirmPassword')">
         <label for="confirmPassword" class="form-label">
-          Confirm Password <span class="required-star">*</span>
+          Confirm password <span class="required-star" aria-hidden="true">*</span>
         </label>
         <div class="password-input-wrap">
           <input
@@ -129,6 +141,8 @@
             [class.is-invalid]="isFieldInvalid('confirmPassword')"
             placeholder="Re-enter password"
             autocomplete="new-password"
+            [attr.aria-invalid]="isFieldInvalid('confirmPassword')"
+            [attr.aria-describedby]="isFieldInvalid('confirmPassword') ? 'confirmPassword-error' : null"
           />
           <button
             type="button"
@@ -136,11 +150,15 @@
             [attr.aria-label]="showConfirmPassword() ? 'Hide confirm password' : 'Show confirm password'"
             (click)="toggleConfirmPasswordVisibility()"
           >
-            {{ showConfirmPassword() ? '👁️' : '🙈' }}
+            @if (showConfirmPassword()) {
+              <i class="ph ph-eye-slash" aria-hidden="true"></i>
+            } @else {
+              <i class="ph ph-eye" aria-hidden="true"></i>
+            }
           </button>
         </div>
         @if (isFieldInvalid('confirmPassword')) {
-          <span class="field-error" role="alert">
+          <span id="confirmPassword-error" class="field-error" role="alert">
             {{ getFieldError('confirmPassword') }}
           </span>
         }
@@ -155,9 +173,9 @@
       >
         @if (isSubmitting()) {
           <span class="spinner" aria-hidden="true"></span>
-          <span>Creating Account...</span>
+          <span>Creating account...</span>
         } @else {
-          <span>Register</span>
+          <span>Create account</span>
         }
       </button>
 
@@ -167,7 +185,7 @@
     <footer class="auth-footer">
       <p>
         Already have an account?
-        <a routerLink="/login" class="auth-link">Login</a>
+        <a routerLink="/login" class="auth-link">Sign in</a>
       </p>
     </footer>
 

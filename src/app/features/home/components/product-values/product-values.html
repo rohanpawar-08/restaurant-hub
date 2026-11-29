@@ -1,0 +1,17 @@
+<section class="values-section" aria-labelledby="values-heading">
+  <div class="values-container">
+    <div class="values-header">
+      <h2 id="values-heading" class="values-heading">Built around the order.</h2>
+    </div>
+
+    <div class="values-grid">
+      @for (val of values; track val.step) {
+        <div class="value-item">
+          <span class="value-number">{{ val.step }}</span>
+          <h3 class="value-title">{{ val.title }}</h3>
+          <p class="value-desc">{{ val.description }}</p>
+        </div>
+      }
+    </div>
+  </div>
+</section>

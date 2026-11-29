@@ -307,4 +307,36 @@ describe('AdminMenu Component', () => {
     expect(component.foodForm.get('image')?.value).toBe('/media/food/tikka.jpg');
     expect(component.isUploadingImage()).toBe(false);
   });
+
+  it('editorial styling: renders editorial overline, title, Phosphor icons, and no legacy emojis', () => {
+    vi.spyOn(adminMenuService, 'loadCategories').mockImplementation(() => {
+      (adminMenuService as any).categoriesState.set(mockCategories);
+      return of(mockCategories);
+    });
+    vi.spyOn(adminMenuService, 'loadFoods').mockImplementation(() => {
+      (adminMenuService as any).foodsState.set(mockFoods);
+      return of(mockFoods);
+    });
+
+    fixture = TestBed.createComponent(AdminMenu);
+    component = fixture.componentInstance;
+    fixture.detectChanges();
+
+    const compiled = fixture.nativeElement as HTMLElement;
+
+    // Overline & title
+    const overline = compiled.querySelector('.admin-overline');
+    expect(overline?.textContent?.trim()).toBe('CATALOG MANAGEMENT');
+
+    const title = compiled.querySelector('.page-title');
+    expect(title?.textContent).toContain('Menu Management');
+
+    // Phosphor icons present
+    const phosphorIcons = compiled.querySelectorAll('i.ph');
+    expect(phosphorIcons.length).toBeGreaterThan(0);
+
+    // No legacy emojis in rendered markup
+    const emojiRegex = /[🔄➕⚠️🔍🍽️🟢🔴⭐✏️🗑️📁⏳]/;
+    expect(emojiRegex.test(compiled.textContent || '')).toBe(false);
+  });
 });

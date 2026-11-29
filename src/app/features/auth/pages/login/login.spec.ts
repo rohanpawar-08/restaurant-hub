@@ -53,6 +53,28 @@ describe('Login', () => {
     expect(component).toBeTruthy();
   });
 
+  it('should render editorial overline, title, and subtitle without decorative emojis', () => {
+    const overline = fixture.nativeElement.querySelector('.auth-overline');
+    const title = fixture.nativeElement.querySelector('.auth-title');
+    const subtitle = fixture.nativeElement.querySelector('.auth-subtitle');
+
+    expect(overline?.textContent?.trim()).toBe('WELCOME BACK');
+    expect(title?.textContent?.trim()).toBe('Good to see you again.');
+    expect(subtitle?.textContent?.trim()).toBe('Sign in to continue with your order.');
+    expect(fixture.nativeElement.textContent).not.toContain('🍽');
+  });
+
+  it('should render Phosphor icons for password toggle and alerts', () => {
+    const pwIcon = fixture.nativeElement.querySelector('.toggle-pw-btn i');
+    expect(pwIcon?.classList.contains('ph-eye')).toBe(true);
+
+    component.togglePasswordVisibility();
+    fixture.detectChanges();
+
+    const pwIconVisible = fixture.nativeElement.querySelector('.toggle-pw-btn i');
+    expect(pwIconVisible?.classList.contains('ph-eye-slash')).toBe(true);
+  });
+
   it('should initialize form as invalid with empty fields', () => {
     expect(component.loginForm.valid).toBe(false);
     expect(component.loginForm.get('email')?.value).toBe('');
@@ -70,7 +92,6 @@ describe('Login', () => {
     emailControl?.setValue('rohan@restauranthub.com');
     expect(emailControl?.valid).toBe(true);
   });
-
 
   it('should not call authService.login if form is invalid', () => {
     component.onSubmit();

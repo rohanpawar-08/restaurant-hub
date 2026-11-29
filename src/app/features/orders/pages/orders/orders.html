@@ -1,111 +1,130 @@
 <div class="orders-page">
-  <main class="orders-container">
-    <!-- Page Header -->
-    <header class="page-header">
-      <div class="header-titles">
-        <div class="title-row">
-          <h1 class="page-title">My Orders</h1>
-          @if (totalOrdersCount() > 0) {
-            <span class="total-badge">{{ totalOrdersCount() }} Total</span>
-          }
-        </div>
-        <p class="page-subtitle">
-          Track active deliveries, review past culinary experiences, and view itemized receipts.
-        </p>
-      </div>
-
-      @if (totalOrdersCount() > 0) {
-        <a routerLink="/menu" class="btn btn-primary-outline new-order-cta">
-          <span class="cta-icon" aria-hidden="true">🍽</span>
-          <span>Order More</span>
-        </a>
-      }
-    </header>
-
-    @if (isLoading() && rawOrders().length === 0) {
-      <!-- Loading Skeleton State -->
-      <section class="orders-loading-state" aria-label="Loading your orders">
-        <div class="orders-skeleton-list">
-          @for (item of [1, 2, 3]; track item) {
-            <div class="order-skeleton-card" aria-hidden="true">
-              <div class="skeleton-header shimmer"></div>
-              <div class="skeleton-body shimmer"></div>
-              <div class="skeleton-footer shimmer"></div>
-            </div>
-          }
-        </div>
-      </section>
-    } @else if (error() && rawOrders().length === 0) {
-      <!-- Error State -->
-      <section class="orders-error-state" role="alert">
-        <div class="error-card">
-          <div class="error-icon" aria-hidden="true">⚠️</div>
-          <h2 class="error-title">Unable to load orders</h2>
-          <p class="error-desc">{{ error() }}</p>
-          <button type="button" class="btn btn-primary" (click)="retry()">
-            <span>Try Again</span>
-          </button>
-        </div>
-      </section>
-    } @else if (totalOrdersCount() > 0) {
-      <!-- Status Filter Tabs -->
-      <section class="filter-section" aria-label="Filter Orders by Status">
-        <div class="filter-tabs-scroll">
-          @for (filter of filterOptions; track filter.value) {
-            <button
-              type="button"
-              class="filter-tab-btn"
-              [class.active]="selectedFilter() === filter.value"
-              (click)="setFilter(filter.value)"
-            >
-              <span>{{ filter.label }}</span>
-              <span class="filter-count-chip">
-                {{ getOrderCountByStatus(filter.value) }}
-              </span>
-            </button>
-          }
-        </div>
-      </section>
-
-      <!-- Orders List or Filter Empty State -->
-      @if (filteredOrders().length > 0) {
-        <section class="orders-list" aria-label="Customer Orders List">
-          @for (order of filteredOrders(); track order.id) {
-            <app-order-card [order]="order" />
-          }
-        </section>
-      } @else {
-        <!-- Filter Match Empty State -->
-        <section class="filter-empty-state" role="status">
-          <div class="filter-empty-icon" aria-hidden="true">🔍</div>
-          <h2 class="empty-title">No orders found</h2>
-          <p class="empty-desc">
-            You don't have any orders matching the <strong>"{{ selectedFilter() }}"</strong> status.
-          </p>
-          <button type="button" class="btn btn-secondary" (click)="setFilter('all')">
-            Show All Orders
-          </button>
-        </section>
-      }
-    } @else {
-      <!-- Main Zero Orders Empty State -->
-      <section class="empty-orders-state" role="status">
-        <div class="empty-state-card">
-          <div class="empty-icon-wrapper" aria-hidden="true">
-            <span class="empty-icon">🍱</span>
+  <!-- Orders Header -->
+  <header class="orders-header">
+    <div class="orders-header-container">
+      <div class="header-content-row">
+        <div class="header-titles">
+          <span class="orders-overline">MY ACCOUNT</span>
+          <div class="title-with-count">
+            <h1 class="orders-title">Your orders.</h1>
+            @if (totalOrdersCount() > 0) {
+              <span class="orders-count-badge">{{ totalOrdersCount() }}</span>
+            }
           </div>
-          <h2 class="empty-title">No orders yet</h2>
-          <p class="empty-desc">
-            When you place an order, it will appear here.
+          <p class="orders-subtitle">
+            View your order history and keep track of your orders.
           </p>
-          <div class="empty-action">
-            <a routerLink="/menu" class="btn btn-primary btn-lg">
-              <span>Explore Menu</span>
-              <span class="btn-arrow" aria-hidden="true">→</span>
+        </div>
+
+        @if (totalOrdersCount() > 0) {
+          <div class="header-actions">
+            <a routerLink="/menu" class="btn-order-more">
+              <i class="ph ph-fork-knife" aria-hidden="true"></i>
+              <span>Order more</span>
             </a>
           </div>
-        </div>
-      </section>
-    }
+        }
+      </div>
+    </div>
+  </header>
+
+  <main class="orders-content">
+    <div class="orders-container">
+      @if (isLoading() && rawOrders().length === 0) {
+        <!-- Loading Skeleton State -->
+        <section class="orders-loading-state" aria-label="Loading your orders">
+          <div class="orders-skeleton-list">
+            @for (item of [1, 2, 3]; track item) {
+              <div class="order-skeleton-card" aria-hidden="true">
+                <div class="skeleton-header shimmer"></div>
+                <div class="skeleton-body shimmer"></div>
+                <div class="skeleton-footer shimmer"></div>
+              </div>
+            }
+          </div>
+        </section>
+      } @else if (error() && rawOrders().length === 0) {
+        <!-- Error State -->
+        <section class="orders-error-state" role="alert">
+          <div class="state-card error-card">
+            <div class="state-icon" aria-hidden="true">
+              <i class="ph ph-warning-circle"></i>
+            </div>
+            <h2 class="state-title">Unable to load orders.</h2>
+            <p class="state-desc">{{ error() }}</p>
+            <button type="button" class="btn-retry" (click)="retry()">
+              Try again
+            </button>
+          </div>
+        </section>
+      } @else if (totalOrdersCount() > 0) {
+        <!-- Status Filter Tabs -->
+        <section class="filter-section" aria-label="Filter orders by status">
+          <nav class="filter-nav" aria-label="Order status filters">
+            <ul class="filter-list">
+              @for (filter of filterOptions; track filter.value) {
+                <li>
+                  <button
+                    type="button"
+                    class="filter-tab-btn"
+                    [class.active]="selectedFilter() === filter.value"
+                    [attr.aria-pressed]="selectedFilter() === filter.value"
+                    (click)="setFilter(filter.value)"
+                  >
+                    <span>{{ filter.label }}</span>
+                    <span class="filter-count-chip">
+                      {{ getOrderCountByStatus(filter.value) }}
+                    </span>
+                  </button>
+                </li>
+              }
+            </ul>
+          </nav>
+        </section>
+
+        <!-- Orders List or Filter Empty State -->
+        @if (filteredOrders().length > 0) {
+          <section class="orders-list" aria-label="Customer Orders List">
+            @for (order of filteredOrders(); track order.id) {
+              <app-order-card [order]="order" />
+            }
+          </section>
+        } @else {
+          <!-- Filter Match Empty State -->
+          <section class="filter-empty-state" role="status">
+            <div class="state-card filter-empty-card">
+              <div class="state-icon" aria-hidden="true">
+                <i class="ph ph-magnifying-glass"></i>
+              </div>
+              <h2 class="state-title">No orders found.</h2>
+              <p class="state-desc">
+                You don't have any orders matching the <strong>"{{ selectedFilter() }}"</strong> status.
+              </p>
+              <button type="button" class="btn-clear-filter" (click)="setFilter('all')">
+                Show all orders
+              </button>
+            </div>
+          </section>
+        }
+      } @else {
+        <!-- Main Zero Orders Empty State -->
+        <section class="empty-orders-state" role="status">
+          <div class="state-card empty-state-card">
+            <div class="state-icon" aria-hidden="true">
+              <i class="ph ph-fork-knife"></i>
+            </div>
+            <h2 class="state-title">No orders yet.</h2>
+            <p class="state-desc">
+              Your orders will appear here once you place one.
+            </p>
+            <div class="empty-action">
+              <a routerLink="/menu" class="btn-explore-menu">
+                Explore menu
+              </a>
+            </div>
+          </div>
+        </section>
+      }
+    </div>
   </main>
 </div>

@@ -1,11 +1,11 @@
 <div class="cart-page">
   <!-- Cart Header -->
   <header class="cart-header">
-    <span class="cart-badge">Your Selection</span>
-    <h1 class="cart-title">Your Cart</h1>
-    <p class="cart-subtitle">
-      Review your chosen gourmet dishes, adjust quantities, and proceed to checkout.
-    </p>
+    <div class="cart-header-container">
+      <span class="cart-overline">CART</span>
+      <h1 class="cart-title">Your cart.</h1>
+      <p class="cart-subtitle">Review your order before checkout.</p>
+    </div>
   </header>
 
   <main class="cart-content">
@@ -14,100 +14,114 @@
         <!-- Left Column: Cart Items List -->
         <section class="items-section" aria-labelledby="items-heading">
           <div class="items-header">
-            <h2 id="items-heading">
-              Cart Items <span class="count-tag">({{ totalQuantity() }})</span>
-            </h2>
+            <div class="items-header-left">
+              <h2 id="items-heading" class="items-heading">Your order</h2>
+              <span class="items-count">{{ totalQuantity() }} {{ totalQuantity() === 1 ? 'item' : 'items' }}</span>
+            </div>
             <button
               type="button"
               class="clear-cart-btn"
               aria-label="Clear all items from cart"
               (click)="onClear()"
             >
-              Clear Cart
+              Clear cart
             </button>
           </div>
 
           <div class="items-list">
             @for (item of cartItems(); track item.food.id) {
               <article class="cart-item-card" [attr.aria-label]="item.food.name">
-                <div class="item-media">
-                  @if (item.food.image && !isImageFailed(item.food.id)) {
-                    <img
-                      [src]="item.food.image"
-                      [alt]="item.food.name"
-                      (error)="onImageError(item.food.id)"
-                    />
-                  } @else {
-                    <span>{{ item.food.icon || '🍽' }}</span>
-                  }
-                </div>
+                <div class="cart-item-main">
+                  <div class="item-media">
+                    @if (item.food.image && !isImageFailed(item.food.id)) {
+                      <img
+                        [src]="item.food.image"
+                        [alt]="item.food.name"
+                        (error)="onImageError(item.food.id)"
+                      />
+                    } @else {
+                      <div class="item-image-fallback" aria-hidden="true">
+                        <i class="ph ph-bowl-food"></i>
+                      </div>
+                    }
+                  </div>
 
-                <div class="item-details">
                   <div class="item-info">
-                    <span class="category-tag">{{ item.food.category }}</span>
+                    @if (item.food.category) {
+                      <span class="category-overline">{{ item.food.category }}</span>
+                    }
                     <h3 class="item-name">{{ item.food.name }}</h3>
                     <span class="unit-price">
                       {{ item.food.price | currency: 'INR' : 'symbol' : '1.0-2' }} each
                     </span>
                   </div>
+                </div>
 
-                  <div class="item-actions">
-                    <div class="quantity-controls" role="group" [attr.aria-label]="'Quantity for ' + item.food.name">
-                      <button
-                        type="button"
-                        [disabled]="item.quantity <= 1"
-                        [attr.aria-label]="'Decrease quantity of ' + item.food.name"
-                        (click)="onDecrease(item.food.id)"
-                      >
-                        −
-                      </button>
-                      <span class="qty-val" aria-live="polite">{{ item.quantity }}</span>
-                      <button
-                        type="button"
-                        [attr.aria-label]="'Increase quantity of ' + item.food.name"
-                        (click)="onIncrease(item.food.id)"
-                      >
-                        +
-                      </button>
-                    </div>
-
-                    <div class="item-total">
-                      <small>Total</small>
-                      <strong>
-                        {{ (item.food.price * item.quantity) | currency: 'INR' : 'symbol' : '1.0-2' }}
-                      </strong>
-                    </div>
-
+                <div class="item-actions">
+                  <div class="quantity-controls" role="group" [attr.aria-label]="'Quantity for ' + item.food.name">
                     <button
                       type="button"
-                      class="remove-btn"
-                      [attr.aria-label]="'Remove ' + item.food.name + ' from cart'"
-                      (click)="onRemove(item.food.id)"
+                      class="qty-btn"
+                      [disabled]="item.quantity <= 1"
+                      [attr.aria-label]="'Decrease quantity of ' + item.food.name"
+                      (click)="onDecrease(item.food.id)"
                     >
-                      🗑 Remove
+                      <i class="ph ph-minus" aria-hidden="true"></i>
+                    </button>
+                    <span class="qty-val" aria-live="polite">{{ item.quantity }}</span>
+                    <button
+                      type="button"
+                      class="qty-btn"
+                      [attr.aria-label]="'Increase quantity of ' + item.food.name"
+                      (click)="onIncrease(item.food.id)"
+                    >
+                      <i class="ph ph-plus" aria-hidden="true"></i>
                     </button>
                   </div>
+
+                  <div class="item-total">
+                    <span class="item-total-label">Item total</span>
+                    <strong class="item-total-value">
+                      {{ (item.food.price * item.quantity) | currency: 'INR' : 'symbol' : '1.0-2' }}
+                    </strong>
+                  </div>
+
+                  <button
+                    type="button"
+                    class="remove-btn"
+                    [attr.aria-label]="'Remove ' + item.food.name + ' from cart'"
+                    (click)="onRemove(item.food.id)"
+                  >
+                    <i class="ph ph-trash" aria-hidden="true"></i>
+                    <span>Remove</span>
+                  </button>
                 </div>
               </article>
             }
           </div>
 
           <div class="continue-shopping">
-            <a routerLink="/menu">← Continue Adding Dishes</a>
+            <a routerLink="/menu">
+              <i class="ph ph-arrow-left" aria-hidden="true"></i>
+              <span>Continue browsing</span>
+            </a>
           </div>
         </section>
 
         <!-- Right Column: Order Summary Card -->
         <aside class="summary-card" aria-labelledby="summary-heading">
-          <h2 id="summary-heading" class="summary-title">Order Summary</h2>
+          <h2 id="summary-heading" class="summary-title">Order summary</h2>
 
           <div class="delivery-perk-banner" [class.achieved]="deliveryFee() === 0">
             @if (deliveryFee() === 0) {
-              <span>🎉 You unlocked <strong>FREE Delivery</strong>!</span>
+              <div class="delivery-achieved">
+                <i class="ph ph-check-circle" aria-hidden="true"></i>
+                <span>Free delivery applied</span>
+              </div>
             } @else {
               <div class="perk-details">
-                <span>
-                  Add <strong>{{ amountForFreeDelivery() | currency: 'INR' : 'symbol' : '1.0-2' }}</strong> for <strong>FREE Delivery</strong>
+                <span class="perk-copy">
+                  Add <strong>{{ amountForFreeDelivery() | currency: 'INR' : 'symbol' : '1.0-2' }}</strong> more for free delivery
                 </span>
                 <div class="progress-bar-bg" aria-hidden="true">
                   <div class="progress-bar-fill" [style.width.%]="freeDeliveryProgress()"></div>
@@ -118,32 +132,32 @@
 
           <div class="summary-rows">
             <div class="summary-row">
-              <span>Subtotal ({{ totalQuantity() }} {{ totalQuantity() === 1 ? 'item' : 'items' }})</span>
-              <strong>{{ subtotal() | currency: 'INR' : 'symbol' : '1.0-2' }}</strong>
+              <span class="row-label">Subtotal ({{ totalQuantity() }} {{ totalQuantity() === 1 ? 'item' : 'items' }})</span>
+              <span class="row-value">{{ subtotal() | currency: 'INR' : 'symbol' : '1.0-2' }}</span>
             </div>
 
             <div class="summary-row">
-              <span>Delivery Fee</span>
+              <span class="row-label">Delivery fee</span>
               @if (deliveryFee() === 0) {
-                <span class="free-badge">FREE</span>
+                <span class="row-value free-text">Free</span>
               } @else {
-                <strong>{{ deliveryFee() | currency: 'INR' : 'symbol' : '1.0-2' }}</strong>
+                <span class="row-value">{{ deliveryFee() | currency: 'INR' : 'symbol' : '1.0-2' }}</span>
               }
             </div>
 
             <div class="summary-divider" aria-hidden="true"></div>
 
-            <div class="summary-row grand-total-row">
-              <span>Grand Total</span>
-              <span class="grand-value">{{ grandTotal() | currency: 'INR' : 'symbol' : '1.0-2' }}</span>
+            <div class="summary-row total-row">
+              <span class="total-label">Total</span>
+              <span class="total-value">{{ grandTotal() | currency: 'INR' : 'symbol' : '1.0-2' }}</span>
             </div>
           </div>
 
           @if (!isAcceptingOrders()) {
             <div class="cart-warning-banner" role="alert">
-              <span class="warning-icon" aria-hidden="true">⚠️</span>
+              <i class="ph ph-warning-circle warning-icon" aria-hidden="true"></i>
               <div class="warning-text">
-                <strong>Online Orders Paused</strong>
+                <strong>Online ordering paused</strong>
                 <p>We're currently not accepting new orders. Please check back later.</p>
               </div>
             </div>
@@ -153,9 +167,10 @@
             <a
               routerLink="/checkout"
               class="checkout-btn"
-              aria-label="Proceed to Checkout"
+              aria-label="Proceed to checkout"
             >
-              <span>Proceed to Checkout →</span>
+              <span>Proceed to checkout</span>
+              <i class="ph ph-arrow-right" aria-hidden="true"></i>
             </a>
           } @else {
             <button
@@ -164,12 +179,13 @@
               disabled
               aria-disabled="true"
             >
-              <span>Ordering Paused</span>
+              <span>Ordering paused</span>
             </button>
           }
 
           <div class="checkout-assurance">
-            <span>🔒 Safe & encrypted checkout</span>
+            <i class="ph ph-lock-key" aria-hidden="true"></i>
+            <span>Safe & encrypted checkout</span>
           </div>
         </aside>
 
@@ -177,13 +193,15 @@
     } @else {
       <!-- Empty State -->
       <div class="empty-cart-state" role="status">
-        <div class="empty-icon" aria-hidden="true">🛒</div>
-        <h2>Your cart is empty</h2>
-        <p>
-          Looks like you haven't added anything delicious yet. Browse our chef-crafted menu and discover amazing artisan recipes!
+        <div class="empty-icon" aria-hidden="true">
+          <i class="ph ph-bag-simple"></i>
+        </div>
+        <h2 class="empty-title">Your cart is empty.</h2>
+        <p class="empty-copy">
+          Add dishes from the menu to start your order.
         </p>
-        <a routerLink="/menu" class="explore-menu-btn">
-          Explore Menu
+        <a routerLink="/menu" class="browse-menu-btn">
+          Browse menu
         </a>
       </div>
     }

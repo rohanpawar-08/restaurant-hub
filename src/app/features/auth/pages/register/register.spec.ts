@@ -43,6 +43,32 @@ describe('Register', () => {
     expect(component).toBeTruthy();
   });
 
+  it('should render editorial overline, title, and subtitle without decorative emojis', () => {
+    const overline = fixture.nativeElement.querySelector('.auth-overline');
+    const title = fixture.nativeElement.querySelector('.auth-title');
+    const subtitle = fixture.nativeElement.querySelector('.auth-subtitle');
+
+    expect(overline?.textContent?.trim()).toBe('CREATE AN ACCOUNT');
+    expect(title?.textContent?.trim()).toBe('A better way to order.');
+    expect(subtitle?.textContent?.trim()).toBe('Create your account to place and manage your orders.');
+    expect(fixture.nativeElement.textContent).not.toContain('🍽');
+  });
+
+  it('should render Phosphor icons for password toggle and confirm password toggle', () => {
+    const toggleBtns = fixture.nativeElement.querySelectorAll('.toggle-pw-btn');
+    expect(toggleBtns.length).toBe(2);
+
+    expect(toggleBtns[0].querySelector('i')?.classList.contains('ph-eye')).toBe(true);
+    expect(toggleBtns[1].querySelector('i')?.classList.contains('ph-eye')).toBe(true);
+
+    component.togglePasswordVisibility();
+    component.toggleConfirmPasswordVisibility();
+    fixture.detectChanges();
+
+    expect(toggleBtns[0].querySelector('i')?.classList.contains('ph-eye-slash')).toBe(true);
+    expect(toggleBtns[1].querySelector('i')?.classList.contains('ph-eye-slash')).toBe(true);
+  });
+
   it('should initialize form with empty values and invalid status', () => {
     expect(component.registerForm.valid).toBe(false);
     expect(component.registerForm.get('fullName')?.value).toBe('');

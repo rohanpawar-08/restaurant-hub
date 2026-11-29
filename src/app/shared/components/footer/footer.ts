@@ -26,6 +26,8 @@ export class Footer {
   readonly openingTime = this.settingsService.openingTime;
   readonly closingTime = this.settingsService.closingTime;
 
+  readonly currentYear = new Date().getFullYear();
+
   readonly formattedAddress = computed(() => {
     const parts = [
       this.addressLine1(),
@@ -36,12 +38,36 @@ export class Footer {
     return parts.join(', ');
   });
 
+  private formatTime(timeStr: string | null | undefined): string {
+    if (!timeStr) {
+      return '';
+    }
+    const trimmed = timeStr.trim();
+    const match = trimmed.match(/^(\d{1,2}):(\d{2})(?::\d{2})?$/);
+    if (!match) {
+      return trimmed;
+    }
+    let hours = parseInt(match[1], 10);
+    const minutes = match[2];
+    if (isNaN(hours) || hours < 0 || hours > 23) {
+      return trimmed;
+    }
+    const period = hours >= 12 ? 'PM' : 'AM';
+    hours = hours % 12;
+    if (hours === 0) {
+      hours = 12;
+    }
+    return `${hours}:${minutes} ${period}`;
+  }
+
   readonly formattedHours = computed(() => {
     const open = this.openingTime();
     const close = this.closingTime();
     if (open && close) {
-      return `Daily: ${open} - ${close}`;
+      const formattedOpen = this.formatTime(open);
+      const formattedClose = this.formatTime(close);
+      return `Daily: ${formattedOpen} – ${formattedClose}`;
     }
-    return 'Mon - Sun: 10:00 AM - 11:00 PM';
+    return 'Mon - Sun: 10:00 AM – 11:00 PM';
   });
 }

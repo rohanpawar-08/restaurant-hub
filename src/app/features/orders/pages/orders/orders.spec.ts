@@ -101,7 +101,7 @@ describe('Orders Page', () => {
     (orderService as any).orderHistoryState.set([]);
   });
 
-  it('should render empty state when order history is empty', async () => {
+  it('should render editorial empty state when order history is empty', async () => {
     vi.spyOn(orderService, 'loadOrders').mockReturnValue(of([]));
 
     fixture = TestBed.createComponent(Orders);
@@ -110,13 +110,14 @@ describe('Orders Page', () => {
     await fixture.whenStable();
 
     const compiled = fixture.nativeElement as HTMLElement;
-    expect(compiled.textContent).toContain('No orders yet');
-    expect(compiled.textContent).toContain('When you place an order, it will appear here.');
+    expect(compiled.textContent).toContain('No orders yet.');
+    expect(compiled.textContent).toContain('Your orders will appear here once you place one.');
     expect(compiled.querySelector('a[routerLink="/menu"]')).toBeTruthy();
     expect(component.totalOrdersCount()).toBe(0);
+    expect(compiled.textContent).not.toContain('🍱');
   });
 
-  it('should render orders list when orders exist in backend history', async () => {
+  it('should render editorial header and orders list when orders exist', async () => {
     vi.spyOn(orderService, 'loadOrders').mockReturnValue(of([mockOrder1]));
     (orderService as any).orderHistoryState.set([mockOrder1]);
 
@@ -127,8 +128,11 @@ describe('Orders Page', () => {
 
     expect(component.totalOrdersCount()).toBe(1);
     const compiled = fixture.nativeElement as HTMLElement;
-    expect(compiled.textContent).toContain('My Orders');
+    expect(compiled.textContent).toContain('MY ACCOUNT');
+    expect(compiled.textContent).toContain('Your orders.');
+    expect(compiled.textContent).toContain('View your order history and keep track of your orders.');
     expect(compiled.textContent).toContain('Aarav Sharma');
+    expect(compiled.textContent).not.toContain('🍽');
   });
 
   it('should sort orders with newest first without mutating original history', async () => {
@@ -203,4 +207,3 @@ describe('Orders Page', () => {
     expect(loadSpy).toHaveBeenCalled();
   });
 });
-

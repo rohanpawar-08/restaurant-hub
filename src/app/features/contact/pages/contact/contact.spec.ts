@@ -97,5 +97,25 @@ describe('Contact', () => {
     expect(openEmailBtn).toBeTruthy();
     expect(openEmailBtn.href).toContain('mailto:info@currydelight.com');
   });
+
+  it('should render editorial header, Phosphor icons, and avoid legacy emojis', () => {
+    const compiled = fixture.nativeElement as HTMLElement;
+
+    // Editorial overline
+    const overline = compiled.querySelector('.contact-overline');
+    expect(overline?.textContent?.trim()).toBe('GET IN TOUCH');
+
+    // Title contains restaurant name
+    const title = compiled.querySelector('.contact-title');
+    expect(title?.textContent).toContain('Curry Delight');
+
+    // Phosphor icons present
+    const phosphorIcons = compiled.querySelectorAll('i.ph');
+    expect(phosphorIcons.length).toBeGreaterThan(0);
+
+    // No legacy emojis in text content
+    const emojiRegex = /[📞✉️📍🕒🛡️🏢]/;
+    expect(emojiRegex.test(compiled.textContent || '')).toBe(false);
+  });
 });
 

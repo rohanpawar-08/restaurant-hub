@@ -58,37 +58,48 @@ describe('Navbar', () => {
     expect(component).toBeTruthy();
   });
 
-  it('should render navigation links to Home, Menu, Orders, About, Contact, and Cart', () => {
+  it('should render brand/home link, and primary nav links Menu, Orders, and Cart', () => {
     const compiled = fixture.nativeElement as HTMLElement;
-    const homeLink = compiled.querySelector('a[routerLink="/"]');
+    const brandHomeLink = compiled.querySelector('.logo[routerLink="/"]');
     const menuLink = compiled.querySelector('a[routerLink="/menu"]');
     const ordersLink = compiled.querySelector('a[routerLink="/orders"]');
-    const aboutLink = compiled.querySelector('a[routerLink="/about"]');
-    const contactLink = compiled.querySelector('a[routerLink="/contact"]');
     const cartLink = compiled.querySelector('a[routerLink="/cart"]');
 
-    expect(homeLink).toBeTruthy();
+    expect(brandHomeLink).toBeTruthy();
     expect(menuLink?.textContent?.trim()).toBe('Menu');
     expect(ordersLink?.textContent?.trim()).toBe('Orders');
-    expect(aboutLink?.textContent?.trim()).toBe('About');
-    expect(contactLink?.textContent?.trim()).toBe('Contact');
-    expect(cartLink).toBeTruthy();
+    expect(cartLink?.textContent?.trim()).toContain('Cart');
   });
 
-  it('should show Login and Register buttons and NOT show Admin Panel when unauthenticated', () => {
+  it('should NOT duplicate Home as a primary nav item, and NOT include About or Contact in Navbar', () => {
     const compiled = fixture.nativeElement as HTMLElement;
-    const loginLink = compiled.querySelector('.login-btn');
-    const registerLink = compiled.querySelector('.register-btn');
-    const userSection = compiled.querySelector('.user-nav-section');
-    const adminLink = compiled.querySelector('a[routerLink="/admin"]');
+    const primaryNavLinks = compiled.querySelector('.nav-links');
+    const homeInPrimaryNav = primaryNavLinks?.querySelector('a[routerLink="/"]');
+    const aboutLink = compiled.querySelector('a[routerLink="/about"]');
+    const contactLink = compiled.querySelector('a[routerLink="/contact"]');
 
-    expect(loginLink).toBeTruthy();
-    expect(registerLink).toBeTruthy();
-    expect(userSection).toBeNull();
-    expect(adminLink).toBeNull();
+    expect(homeInPrimaryNav).toBeNull();
+    expect(aboutLink).toBeNull();
+    expect(contactLink).toBeNull();
   });
 
-  it('should show user greeting, profile link, and logout button when authenticated', async () => {
+  it('should show Sign in button and NOT show Register button or Admin link when unauthenticated', () => {
+    const compiled = fixture.nativeElement as HTMLElement;
+    const signInBtn = compiled.querySelector('.btn-signin');
+    const registerLink = compiled.querySelector('a[routerLink="/register"]');
+    const adminLink = compiled.querySelector('a[routerLink="/admin"]');
+    const profileLink = compiled.querySelector('a[routerLink="/profile"]');
+    const signOutBtn = compiled.querySelector('.btn-signout');
+
+    expect(signInBtn).toBeTruthy();
+    expect(signInBtn?.textContent?.trim()).toBe('Sign in');
+    expect(registerLink).toBeNull();
+    expect(adminLink).toBeNull();
+    expect(profileLink).toBeNull();
+    expect(signOutBtn).toBeNull();
+  });
+
+  it('should show Profile link and Sign out button when authenticated', async () => {
     authServiceMock.currentUser.set({
       id: 'USR-01',
       fullName: 'Rohan Pawar',
@@ -102,20 +113,18 @@ describe('Navbar', () => {
     await fixture.whenStable();
 
     const compiled = fixture.nativeElement as HTMLElement;
-    const loginLink = compiled.querySelector('.login-btn');
-    const userSection = compiled.querySelector('.user-nav-section');
-    const greeting = compiled.querySelector('.user-greeting');
+    const signInBtn = compiled.querySelector('.btn-signin');
     const profileLink = compiled.querySelector('a[routerLink="/profile"]');
-    const logoutBtn = compiled.querySelector('.logout-btn');
+    const signOutBtn = compiled.querySelector('.btn-signout');
 
-    expect(loginLink).toBeNull();
-    expect(userSection).toBeTruthy();
-    expect(greeting?.textContent).toContain('Hi, Rohan');
+    expect(signInBtn).toBeNull();
     expect(profileLink).toBeTruthy();
-    expect(logoutBtn).toBeTruthy();
+    expect(profileLink?.textContent?.trim()).toBe('Profile');
+    expect(signOutBtn).toBeTruthy();
+    expect(signOutBtn?.textContent?.trim()).toBe('Sign out');
   });
 
-  it('should call authService.logout and navigate to root on logout click', () => {
+  it('should call authService.logout and navigate to root on Sign out click', () => {
     authServiceMock.isAuthenticated.set(true);
     authServiceMock.currentUser.set({
       id: 'USR-01',
@@ -126,45 +135,26 @@ describe('Navbar', () => {
     });
     fixture.detectChanges();
 
-    component.logout();
+    const signOutBtn = fixture.nativeElement.querySelector('.btn-signout') as HTMLButtonElement;
+    signOutBtn.click();
 
     expect(authServiceMock.logout).toHaveBeenCalled();
     expect(router.navigate).toHaveBeenCalledWith(['/']);
   });
 
-  it('should display cart badge when cart has items', async () => {
+  it('should display restrained cart count when cart has items', async () => {
     cartServiceMock.totalQuantity.set(3);
     fixture.detectChanges();
     await fixture.whenStable();
 
     const compiled = fixture.nativeElement as HTMLElement;
-    const badge = compiled.querySelector('.cart-badge');
-    expect(badge).toBeTruthy();
-    expect(badge?.textContent?.trim()).toBe('3');
+    const cartCount = compiled.querySelector('.cart-count');
+    expect(cartCount).toBeTruthy();
+    expect(cartCount?.textContent?.trim()).toBe('3');
   });
 
-  it('should show Admin Panel button pointing to /admin when authenticated user has ADMIN role', async () => {
-    authServiceMock.currentUser.set({
-      id: 'USR-ADMIN',
-      fullName: 'Admin Chef',
-      email: 'admin@example.com',
-      phone: '9876543210',
-      role: 'ADMIN',
-      createdAt: '2026-01-01',
-    });
-    authServiceMock.isAuthenticated.set(true);
-
-    fixture.detectChanges();
-    await fixture.whenStable();
-
-    const compiled = fixture.nativeElement as HTMLElement;
-    const adminLink = compiled.querySelector('a[routerLink="/admin"]');
-    expect(adminLink).toBeTruthy();
-    expect(adminLink?.getAttribute('routerLink')).toBe('/admin');
-    expect(adminLink?.textContent).toContain('Admin Panel');
-  });
-
-  it('should NOT show Admin Panel button when authenticated user has CUSTOMER role', async () => {
+  it('should show Admin link pointing to /admin ONLY when authenticated user has ADMIN role', async () => {
+    // Non-admin customer
     authServiceMock.currentUser.set({
       id: 'USR-CUST',
       fullName: 'Customer Rohan',
@@ -178,9 +168,26 @@ describe('Navbar', () => {
     fixture.detectChanges();
     await fixture.whenStable();
 
-    const compiled = fixture.nativeElement as HTMLElement;
+    let compiled = fixture.nativeElement as HTMLElement;
+    expect(compiled.querySelector('a[routerLink="/admin"]')).toBeNull();
+
+    // Admin user
+    authServiceMock.currentUser.set({
+      id: 'USR-ADMIN',
+      fullName: 'Admin Chef',
+      email: 'admin@example.com',
+      phone: '9876543210',
+      role: 'ADMIN',
+      createdAt: '2026-01-01',
+    });
+
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    compiled = fixture.nativeElement as HTMLElement;
     const adminLink = compiled.querySelector('a[routerLink="/admin"]');
-    expect(adminLink).toBeNull();
+    expect(adminLink).toBeTruthy();
+    expect(adminLink?.textContent?.trim()).toBe('Admin');
   });
 
   it('should toggle and close the mobile navigation menu', () => {
@@ -207,6 +214,3 @@ describe('Navbar', () => {
     expect(component.isMenuOpen()).toBe(false);
   });
 });
-
-
-
