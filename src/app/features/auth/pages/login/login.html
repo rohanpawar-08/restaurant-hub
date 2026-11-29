@@ -3,15 +3,15 @@
 
     <!-- Card Header -->
     <header class="auth-header">
-      <div class="brand-badge" aria-hidden="true">🍽</div>
-      <h1 id="login-heading" class="auth-title">Welcome Back</h1>
-      <p class="auth-subtitle">Sign in to your RestaurantHub account to continue ordering.</p>
+      <span class="auth-overline">WELCOME BACK</span>
+      <h1 id="login-heading" class="auth-title">Good to see you again.</h1>
+      <p class="auth-subtitle">Sign in to continue with your order.</p>
     </header>
 
     <!-- Session Expired Banner -->
     @if (isSessionExpired()) {
       <div class="auth-alert info-alert" role="status">
-        <span class="alert-icon" aria-hidden="true">⏱️</span>
+        <i class="ph ph-clock alert-icon" aria-hidden="true"></i>
         <div class="alert-content">
           <p>Your session has expired. Please sign in to continue.</p>
         </div>
@@ -21,14 +21,12 @@
     <!-- Error Banner -->
     @if (errorMessage()) {
       <div class="auth-alert error-alert" role="alert">
-        <span class="alert-icon" aria-hidden="true">⚠️</span>
+        <i class="ph ph-warning-circle alert-icon" aria-hidden="true"></i>
         <div class="alert-content">
           <p>{{ errorMessage() }}</p>
         </div>
       </div>
     }
-
-
 
     <!-- Login Form -->
     <form [formGroup]="loginForm" (ngSubmit)="onSubmit()" class="auth-form" novalidate>
@@ -36,7 +34,7 @@
       <!-- Email Field -->
       <div class="form-group" [class.has-error]="isFieldInvalid('email')">
         <label for="email" class="form-label">
-          Email Address <span class="required-star">*</span>
+          Email address <span class="required-star" aria-hidden="true">*</span>
         </label>
         <input
           id="email"
@@ -46,9 +44,11 @@
           [class.is-invalid]="isFieldInvalid('email')"
           placeholder="e.g. rohan@restauranthub.com"
           autocomplete="email"
+          [attr.aria-invalid]="isFieldInvalid('email')"
+          [attr.aria-describedby]="isFieldInvalid('email') ? 'email-error' : null"
         />
         @if (isFieldInvalid('email')) {
-          <span class="field-error" role="alert">
+          <span id="email-error" class="field-error" role="alert">
             {{ getFieldError('email') }}
           </span>
         }
@@ -58,7 +58,7 @@
       <div class="form-group" [class.has-error]="isFieldInvalid('password')">
         <div class="label-row">
           <label for="password" class="form-label">
-            Password <span class="required-star">*</span>
+            Password <span class="required-star" aria-hidden="true">*</span>
           </label>
         </div>
         <div class="password-input-wrap">
@@ -70,6 +70,8 @@
             [class.is-invalid]="isFieldInvalid('password')"
             placeholder="Enter your password"
             autocomplete="current-password"
+            [attr.aria-invalid]="isFieldInvalid('password')"
+            [attr.aria-describedby]="isFieldInvalid('password') ? 'password-error' : null"
           />
           <button
             type="button"
@@ -77,11 +79,15 @@
             [attr.aria-label]="showPassword() ? 'Hide password' : 'Show password'"
             (click)="togglePasswordVisibility()"
           >
-            {{ showPassword() ? '👁️' : '🙈' }}
+            @if (showPassword()) {
+              <i class="ph ph-eye-slash" aria-hidden="true"></i>
+            } @else {
+              <i class="ph ph-eye" aria-hidden="true"></i>
+            }
           </button>
         </div>
         @if (isFieldInvalid('password')) {
-          <span class="field-error" role="alert">
+          <span id="password-error" class="field-error" role="alert">
             {{ getFieldError('password') }}
           </span>
         }
@@ -96,9 +102,9 @@
       >
         @if (isSubmitting()) {
           <span class="spinner" aria-hidden="true"></span>
-          <span>Signing In...</span>
+          <span>Signing in...</span>
         } @else {
-          <span>Login</span>
+          <span>Sign in</span>
         }
       </button>
 

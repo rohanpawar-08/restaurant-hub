@@ -1,0 +1,161 @@
+@use "../abstracts/variables" as *;
+
+/* =============================================================================
+   RestaurantHub V1.1 Reusable Form Input Foundation
+============================================================================= */
+
+.rh-form-group {
+  display: flex;
+  flex-direction: column;
+  margin-bottom: var(--rh-space-4, 1rem);
+}
+
+.rh-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  font-size: var(--rh-text-sm, 0.875rem);
+  font-weight: 600;
+  color: var(--rh-text-primary, #0f172a);
+  margin-bottom: 0.375rem;
+
+  .rh-req {
+    color: var(--rh-danger, #dc2626);
+    font-weight: 700;
+  }
+
+  .rh-optional {
+    font-size: var(--rh-text-xs, 0.75rem);
+    font-weight: normal;
+    color: var(--rh-text-muted, #64748b);
+  }
+}
+
+.rh-form-control {
+  width: 100%;
+  font-family: inherit;
+  font-size: var(--rh-text-sm, 0.875rem);
+  color: var(--rh-text-primary, #0f172a);
+  background-color: var(--rh-surface-card, #ffffff);
+  border: 1.5px solid var(--rh-border-default, #e2e8f0);
+  border-radius: var(--rh-radius-sm, 8px);
+  padding: 0.625rem 0.875rem;
+  min-height: 42px;
+  line-height: 1.4;
+  outline: none;
+  box-sizing: border-box;
+  transition:
+    border-color var(--rh-transition-fast, 150ms ease),
+    background-color var(--rh-transition-fast, 150ms ease),
+    box-shadow var(--rh-transition-fast, 150ms ease);
+
+  &::placeholder {
+    color: var(--rh-text-muted, #94a3b8);
+    opacity: 1;
+  }
+
+  &:hover:not(:disabled):not([readonly]) {
+    border-color: var(--rh-border-strong, #cbd5e1);
+  }
+
+  &:focus,
+  &:focus-visible {
+    border-color: var(--rh-primary-500, #f97316);
+    box-shadow: 0 0 0 3px var(--rh-focus-ring, rgba(234, 88, 12, 0.2));
+  }
+
+  &:disabled {
+    background-color: var(--rh-surface-muted, #f1f5f9);
+    color: var(--rh-text-disabled, #94a3b8);
+    cursor: not-allowed;
+    opacity: 0.75;
+  }
+
+  &[readonly] {
+    background-color: var(--rh-surface-subtle, #f8fafc);
+  }
+
+  /* Validation Error State */
+  &.is-invalid,
+  .has-error & {
+    border-color: var(--rh-danger, #dc2626);
+
+    &:focus,
+    &:focus-visible {
+      box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.2);
+    }
+  }
+}
+
+/* --- Textarea Controls --- */
+textarea.rh-form-control {
+  min-height: 84px;
+  resize: vertical;
+}
+
+/* --- Select Controls --- */
+select.rh-form-control {
+  cursor: pointer;
+  padding-right: 2rem;
+}
+
+/* --- Input Group Container --- */
+.rh-input-group {
+  position: relative;
+  display: flex;
+  align-items: stretch;
+  width: 100%;
+
+  .rh-input-prefix,
+  .rh-input-suffix {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 0.875rem;
+    font-size: var(--rh-text-sm, 0.875rem);
+    font-weight: 600;
+    color: var(--rh-text-muted, #64748b);
+    background-color: var(--rh-surface-muted, #f1f5f9);
+    border: 1.5px solid var(--rh-border-default, #e2e8f0);
+    user-select: none;
+    flex-shrink: 0;
+  }
+
+  .rh-input-prefix {
+    border-right: none;
+    border-radius: var(--rh-radius-sm, 8px) 0 0 var(--rh-radius-sm, 8px);
+  }
+
+  .rh-input-suffix {
+    border-left: none;
+    border-radius: 0 var(--rh-radius-sm, 8px) var(--rh-radius-sm, 8px) 0;
+  }
+
+  .rh-input-prefix + .rh-form-control {
+    border-top-left-radius: 0;
+    border-bottom-left-radius: 0;
+  }
+
+  .rh-form-control:not(:last-child) {
+    border-top-right-radius: 0;
+    border-bottom-right-radius: 0;
+  }
+}
+
+/* --- Field Error and Hint Helpers --- */
+.rh-field-hint {
+  display: block;
+  font-size: var(--rh-text-xs, 0.75rem);
+  color: var(--rh-text-muted, #64748b);
+  margin-top: 0.35rem;
+  line-height: 1.4;
+}
+
+.rh-field-error {
+  display: block;
+  font-size: var(--rh-text-xs, 0.75rem);
+  font-weight: 500;
+  color: var(--rh-danger, #dc2626);
+  margin-top: 0.35rem;
+  line-height: 1.4;
+}

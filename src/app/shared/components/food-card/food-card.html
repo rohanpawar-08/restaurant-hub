@@ -3,84 +3,57 @@
     @if (!imageError() && food().image) {
       <img
         [src]="food().image"
-        [alt]="food().name + ' - ' + food().description"
+        [alt]="food().name"
         (error)="onImageError()"
         class="food-img"
         loading="lazy"
       />
     } @else {
-      <div class="image-placeholder" aria-hidden="true">
-        <span class="placeholder-icon">{{ food().icon || '🍽' }}</span>
-      </div>
-    }
-
-    <!-- Badges Row -->
-    <div class="media-badges">
-      <div
-        class="diet-badge"
-        [class.veg]="food().isVeg"
-        [class.non-veg]="!food().isVeg"
-        [attr.title]="food().isVeg ? 'Vegetarian' : 'Non-Vegetarian'"
-        [attr.aria-label]="food().isVeg ? 'Vegetarian' : 'Non-Vegetarian'"
-      >
-        <span class="diet-symbol"></span>
-      </div>
-
-      @if (food().rating > 0) {
-        <div class="rating-badge" aria-label="Rating">
-          <span class="star" aria-hidden="true">★</span>
-          <span class="rating-value">{{ food().rating }}</span>
-        </div>
-      } @else {
-        <div class="rating-badge rating-badge-new" aria-label="New dish">
-          <span class="badge-new-text">New</span>
-        </div>
-      }
-    </div>
-
-    @if (!food().isAvailable) {
-      <div class="unavailable-overlay" aria-label="Currently sold out">
-        <span class="unavailable-badge">Sold Out</span>
+      <div class="image-fallback" aria-label="Image unavailable">
+        <span class="fallback-text">Image unavailable</span>
       </div>
     }
   </div>
 
   <div class="card-body">
-    <div class="category-meta">
-      <span class="category-tag">{{ food().category }}</span>
-      @if (food().preparationTime) {
-        <span class="prep-time">⏱ {{ food().preparationTime }}</span>
-      }
+    <div class="card-header-row">
+      <span
+        class="diet-marker"
+        [class.veg]="food().isVeg"
+        [class.non-veg]="!food().isVeg"
+        [attr.title]="food().isVeg ? 'Vegetarian' : 'Non-Vegetarian'"
+        [attr.aria-label]="food().isVeg ? 'Vegetarian' : 'Non-Vegetarian'"
+      >
+        <span class="diet-shape" aria-hidden="true"></span>
+      </span>
+      <h3 class="food-title">{{ food().name }}</h3>
     </div>
 
-    <h3 class="food-title">{{ food().name }}</h3>
-    <p class="food-description">{{ food().description }}</p>
+    @if (food().description) {
+      <p class="food-description">{{ food().description }}</p>
+    }
 
     <div class="card-footer">
-      <div class="price-container">
-        <span class="price-label">Price</span>
-        <span class="price-amount">{{ food().price | currency: 'INR' : 'symbol' : '1.0-2' }}</span>
-      </div>
+      <span class="price-amount">{{ food().price | currency: 'INR' : 'symbol' : '1.0-2' }}</span>
 
       @if (food().isAvailable) {
         <button
           type="button"
-          class="add-to-cart-btn"
-          [class.added]="isAdded()"
+          class="btn-add"
+          [class.is-added]="isAdded()"
           [attr.aria-label]="'Add ' + food().name + ' to cart'"
           (click)="onAddToCart()"
         >
-          <span class="btn-icon" aria-hidden="true">{{ isAdded() ? '✓' : '+' }}</span>
-          <span>{{ isAdded() ? 'Added' : 'Add to Cart' }}</span>
+          {{ isAdded() ? 'Added' : 'Add' }}
         </button>
       } @else {
         <button
           type="button"
-          class="add-to-cart-btn btn-unavailable"
+          class="btn-add btn-sold-out"
           disabled
-          aria-label="Dish is currently unavailable"
+          aria-label="Dish is sold out"
         >
-          <span>Unavailable</span>
+          Sold out
         </button>
       }
     </div>

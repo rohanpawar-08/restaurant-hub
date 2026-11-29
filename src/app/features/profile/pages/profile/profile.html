@@ -1,444 +1,480 @@
 <div class="profile-page">
-  <div class="profile-container">
-
-    @if (currentUser(); as user) {
-      <!-- Profile Header Card -->
-      <section class="profile-hero-card" aria-label="Customer Profile Summary">
-        <div class="avatar-container">
-          <div class="avatar-initials" aria-hidden="true">
-            {{ userInitials() }}
-          </div>
-          <div class="status-indicator" title="Active Session"></div>
-        </div>
-
-        <div class="hero-details">
-          <div class="name-badge-row">
-            <h1 class="user-fullname">{{ user.fullName }}</h1>
-            <span class="member-tag">Verified Customer</span>
-          </div>
-          <p class="user-email">{{ user.email }}</p>
-          <p class="user-id">Customer ID: <code>{{ user.id }}</code></p>
-        </div>
-      </section>
-
-      <!-- Profile Content Grid -->
-      <div class="profile-grid">
-
-        <!-- Personal Details Card -->
-        <section class="profile-card" aria-labelledby="details-heading">
-          <div class="card-header">
-            <span class="card-icon" aria-hidden="true">👤</span>
-            <h2 id="details-heading">Account Information</h2>
-          </div>
-
-          <div class="info-list">
-            <div class="info-item">
-              <span class="info-label">Full Name</span>
-              <span class="info-value">{{ user.fullName }}</span>
-            </div>
-
-            <div class="info-item">
-              <span class="info-label">Email Address</span>
-              <span class="info-value">{{ user.email }}</span>
-            </div>
-
-            <div class="info-item">
-              <span class="info-label">Mobile Number</span>
-              <span class="info-value">+91 {{ user.phone }}</span>
-            </div>
-
-            <div class="info-item">
-              <span class="info-label">Member Since</span>
-              <span class="info-value">{{ user.createdAt | date: 'mediumDate' }}</span>
-            </div>
-
-            <div class="info-item">
-              <span class="info-label">Account Role</span>
-              <span class="info-value highlight-val">{{ user.role || 'CUSTOMER' }}</span>
-            </div>
-          </div>
-        </section>
-
-        <!-- Quick Actions Card -->
-        <section class="profile-card" aria-labelledby="actions-heading">
-          <div class="card-header">
-            <span class="card-icon" aria-hidden="true">⚡</span>
-            <h2 id="actions-heading">Quick Actions</h2>
-          </div>
-
-          <div class="actions-list">
-            <a routerLink="/orders" class="action-btn primary-action">
-              <span class="action-icon" aria-hidden="true">📦</span>
-              <div class="action-text">
-                <strong>View My Orders</strong>
-                <small>Track live deliveries & view past receipts</small>
-              </div>
-              <span class="action-arrow" aria-hidden="true">→</span>
-            </a>
-
-            <a routerLink="/menu" class="action-btn secondary-action">
-              <span class="action-icon" aria-hidden="true">🍽️</span>
-              <div class="action-text">
-                <strong>Explore Menu</strong>
-                <small>Discover chef specials and artisan dishes</small>
-              </div>
-              <span class="action-arrow" aria-hidden="true">→</span>
-            </a>
-
-            <button type="button" class="action-btn danger-action" (click)="logout()">
-              <span class="action-icon" aria-hidden="true">🚪</span>
-              <div class="action-text">
-                <strong>Logout</strong>
-                <small>End your current session safely</small>
-              </div>
-              <span class="action-arrow" aria-hidden="true">→</span>
-            </button>
-          </div>
-        </section>
-
-        <!-- Saved Addresses Section (Full width / dedicated section) -->
-        <section class="profile-card addresses-card" aria-labelledby="addresses-heading">
-          <div class="card-header space-between">
-            <div class="header-left">
-              <span class="card-icon" aria-hidden="true">📍</span>
-              <h2 id="addresses-heading">My Addresses</h2>
-              <span class="address-count-chip">{{ addresses().length }} / 10</span>
-            </div>
-            <button
-              type="button"
-              class="btn-add-address"
-              (click)="openAddModal()"
-              [disabled]="addresses().length >= 10"
-              title="Add a new delivery address (max 10)"
-            >
-              + Add Address
-            </button>
-          </div>
-
-          @if (actionSuccessMessage(); as successMsg) {
-            <div class="alert alert-success" role="status">
-              ✓ {{ successMsg }}
-            </div>
-          }
-
-          @if (addressError(); as err) {
-            <div class="alert alert-danger" role="alert">
-              ⚠️ {{ err }}
-            </div>
-          }
-
-          @if (isLoadingAddresses()) {
-            <div class="loading-state">
-              <div class="spinner-sm" aria-hidden="true"></div>
-              <span>Loading saved addresses...</span>
-            </div>
-          } @else if (addresses().length === 0) {
-            <div class="empty-addresses-state">
-              <span class="empty-icon" aria-hidden="true">🏡</span>
-              <p class="empty-text">No saved delivery addresses yet.</p>
-              <small class="empty-hint">Save up to 10 addresses for instant 1-click checkout.</small>
-              <div>
-                <button type="button" class="btn-create-first" (click)="openAddModal()">
-                  Add Your First Address
-                </button>
-              </div>
-            </div>
-          } @else {
-            <div class="addresses-grid">
-              @for (addr of addresses(); track addr.id) {
-                <div class="address-card-item" [class.is-default]="addr.isDefault">
-                  <div class="address-item-top">
-                    <div class="label-group">
-                      <span class="pill-label" [class.home]="addr.label.toLowerCase() === 'home'" [class.work]="addr.label.toLowerCase() === 'work'">
-                        {{ addr.label }}
-                      </span>
-                      @if (addr.isDefault) {
-                        <span class="pill-default">Primary Default</span>
-                      }
-                    </div>
-                    <div class="item-actions">
-                      @if (!addr.isDefault) {
-                        <button
-                          type="button"
-                          class="action-link-btn"
-                          (click)="setDefault(addr)"
-                          title="Set as primary default address"
-                        >
-                          Set Default
-                        </button>
-                      }
-                      <button
-                        type="button"
-                        class="action-link-btn"
-                        (click)="openEditModal(addr)"
-                        title="Edit address"
-                      >
-                        Edit
-                      </button>
-                      <button
-                        type="button"
-                        class="action-link-btn delete-btn"
-                        (click)="deleteAddress(addr)"
-                        title="Delete address"
-                      >
-                        Delete
-                      </button>
-                    </div>
-                  </div>
-
-                  <div class="address-item-body">
-                    <strong class="recipient-name">{{ addr.recipientName }}</strong>
-                    <p class="address-text">
-                      {{ addr.addressLine1 }}@if (addr.addressLine2) {, {{ addr.addressLine2 }}}@if (addr.landmark) { (Landmark: {{ addr.landmark }})}
-                    </p>
-                    <p class="locality-text">
-                      {{ addr.city }}, {{ addr.state }} - <strong>{{ addr.pincode }}</strong>
-                    </p>
-                    <p class="phone-text">
-                      📞 +91 {{ addr.recipientPhone }}
-                    </p>
-                  </div>
-                </div>
-              }
-            </div>
-          }
-        </section>
-
+  <!-- Editorial Page Header -->
+  <header class="profile-header">
+    <div class="profile-header-container">
+      <div class="header-titles">
+        <span class="profile-overline">MY ACCOUNT</span>
+        <h1 class="profile-title">Your profile.</h1>
+        <p class="profile-subtitle">
+          Manage your personal details, quick shortcuts, and delivery addresses.
+        </p>
       </div>
+    </div>
+  </header>
 
-      <!-- Add / Edit Address Modal -->
-      @if (showAddressModal()) {
-        <div class="modal-backdrop" (click)="closeModal()">
-          <div class="modal-dialog address-modal" (click)="$event.stopPropagation()" role="dialog" aria-modal="true" aria-labelledby="modal-address-title">
-            <div class="modal-header">
-              <h3 id="modal-address-title" class="modal-title">
-                {{ editingAddress() ? 'Edit Delivery Address' : 'Add New Delivery Address' }}
-              </h3>
+  <main class="profile-content">
+    <div class="profile-container">
+
+      @if (currentUser(); as user) {
+        <!-- Profile Header / Identity Card -->
+        <section class="profile-hero-card" aria-label="Customer Profile Summary">
+          <div class="avatar-container">
+            <div class="avatar-initials" aria-hidden="true">
+              {{ userInitials() }}
+            </div>
+            <div class="status-indicator" title="Active Session"></div>
+          </div>
+
+          <div class="hero-details">
+            <div class="name-badge-row">
+              <h2 class="user-fullname">{{ user.fullName }}</h2>
+              <span class="member-tag">
+                <i class="ph ph-check" aria-hidden="true"></i>
+                Verified Customer
+              </span>
+            </div>
+            <p class="user-email">{{ user.email }}</p>
+            <p class="user-id">Customer ID: <code>{{ user.id }}</code></p>
+          </div>
+        </section>
+
+        <!-- Profile Content Grid -->
+        <div class="profile-grid">
+
+          <!-- Personal Details Card -->
+          <section class="profile-card info-card" aria-labelledby="details-heading">
+            <div class="card-header">
+              <i class="ph ph-user card-icon" aria-hidden="true"></i>
+              <h3 id="details-heading" class="card-title">Account Information</h3>
+            </div>
+
+            <div class="info-list">
+              <div class="info-item">
+                <span class="info-label">Full Name</span>
+                <span class="info-value">{{ user.fullName }}</span>
+              </div>
+
+              <div class="info-item">
+                <span class="info-label">Email Address</span>
+                <span class="info-value">{{ user.email }}</span>
+              </div>
+
+              <div class="info-item">
+                <span class="info-label">Mobile Number</span>
+                <span class="info-value">+91 {{ user.phone }}</span>
+              </div>
+
+              <div class="info-item">
+                <span class="info-label">Member Since</span>
+                <span class="info-value">{{ user.createdAt | date: 'mediumDate' }}</span>
+              </div>
+
+              <div class="info-item">
+                <span class="info-label">Account Role</span>
+                <span class="info-value highlight-val">{{ user.role || 'CUSTOMER' }}</span>
+              </div>
+            </div>
+          </section>
+
+          <!-- Quick Actions Card -->
+          <section class="profile-card actions-card" aria-labelledby="actions-heading">
+            <div class="card-header">
+              <i class="ph ph-lightning card-icon" aria-hidden="true"></i>
+              <h3 id="actions-heading" class="card-title">Quick Actions</h3>
+            </div>
+
+            <div class="actions-list">
+              <a routerLink="/orders" class="action-btn primary-action">
+                <span class="action-icon-box" aria-hidden="true">
+                  <i class="ph ph-package"></i>
+                </span>
+                <div class="action-text">
+                  <strong>View My Orders</strong>
+                  <small>Track live deliveries & view past receipts</small>
+                </div>
+                <i class="ph ph-arrow-right action-arrow" aria-hidden="true"></i>
+              </a>
+
+              <a routerLink="/menu" class="action-btn secondary-action">
+                <span class="action-icon-box" aria-hidden="true">
+                  <i class="ph ph-fork-knife"></i>
+                </span>
+                <div class="action-text">
+                  <strong>Explore Menu</strong>
+                  <small>Discover chef specials and artisan dishes</small>
+                </div>
+                <i class="ph ph-arrow-right action-arrow" aria-hidden="true"></i>
+              </a>
+
+              <button type="button" class="action-btn danger-action" (click)="logout()">
+                <span class="action-icon-box" aria-hidden="true">
+                  <i class="ph ph-sign-out"></i>
+                </span>
+                <div class="action-text">
+                  <strong>Logout</strong>
+                  <small>End your current session safely</small>
+                </div>
+                <i class="ph ph-arrow-right action-arrow" aria-hidden="true"></i>
+              </button>
+            </div>
+          </section>
+
+          <!-- Saved Addresses Section (Full width) -->
+          <section class="profile-card addresses-card" aria-labelledby="addresses-heading">
+            <div class="card-header space-between">
+              <div class="header-left">
+                <i class="ph ph-map-pin card-icon" aria-hidden="true"></i>
+                <h3 id="addresses-heading" class="card-title">My Addresses</h3>
+                <span class="address-count-chip">{{ addresses().length }} / 10</span>
+              </div>
               <button
                 type="button"
-                class="modal-close-btn"
-                (click)="closeModal()"
-                [disabled]="isSaving()"
-                aria-label="Close"
+                class="btn-add-address"
+                (click)="openAddModal()"
+                [disabled]="addresses().length >= 10"
+                title="Add a new delivery address (max 10)"
               >
-                ✕
+                <i class="ph ph-plus" aria-hidden="true"></i>
+                <span>Add Address</span>
               </button>
             </div>
 
-            <form [formGroup]="addressForm" (ngSubmit)="saveAddress()" novalidate>
-              <div class="modal-body">
-                @if (saveError()) {
-                  <div class="modal-alert-error" role="alert">
-                    ⚠️ {{ saveError() }}
+            @if (actionSuccessMessage(); as successMsg) {
+              <div class="alert alert-success" role="status">
+                <i class="ph ph-check" aria-hidden="true"></i>
+                <span>{{ successMsg }}</span>
+              </div>
+            }
+
+            @if (addressError(); as err) {
+              <div class="alert alert-danger" role="alert">
+                <i class="ph ph-warning-circle" aria-hidden="true"></i>
+                <span>{{ err }}</span>
+              </div>
+            }
+
+            @if (isLoadingAddresses()) {
+              <div class="loading-state">
+                <div class="spinner-sm" aria-hidden="true"></div>
+                <span>Loading saved addresses...</span>
+              </div>
+            } @else if (addresses().length === 0) {
+              <div class="empty-addresses-state">
+                <div class="empty-icon-wrap" aria-hidden="true">
+                  <i class="ph ph-house-line empty-icon"></i>
+                </div>
+                <h4 class="empty-title">No saved delivery addresses yet</h4>
+                <p class="empty-hint">Save up to 10 addresses for instant, convenient checkout.</p>
+                <button type="button" class="btn-create-first" (click)="openAddModal()">
+                  <i class="ph ph-plus" aria-hidden="true"></i>
+                  <span>Add Your First Address</span>
+                </button>
+              </div>
+            } @else {
+              <div class="addresses-grid">
+                @for (addr of addresses(); track addr.id) {
+                  <div class="address-card-item" [class.is-default]="addr.isDefault">
+                    <div class="address-item-top">
+                      <div class="label-group">
+                        <span class="pill-label" [class.home]="addr.label.toLowerCase() === 'home'" [class.work]="addr.label.toLowerCase() === 'work'">
+                          {{ addr.label }}
+                        </span>
+                        @if (addr.isDefault) {
+                          <span class="pill-default">Primary Default</span>
+                        }
+                      </div>
+                      <div class="item-actions">
+                        @if (!addr.isDefault) {
+                          <button
+                            type="button"
+                            class="action-link-btn"
+                            (click)="setDefault(addr)"
+                            title="Set as primary default address"
+                          >
+                            Set Default
+                          </button>
+                        }
+                        <button
+                          type="button"
+                          class="action-link-btn"
+                          (click)="openEditModal(addr)"
+                          title="Edit address"
+                        >
+                          Edit
+                        </button>
+                        <button
+                          type="button"
+                          class="action-link-btn delete-btn"
+                          (click)="deleteAddress(addr)"
+                          title="Delete address"
+                        >
+                          Delete
+                        </button>
+                      </div>
+                    </div>
+
+                    <div class="address-item-body">
+                      <strong class="recipient-name">{{ addr.recipientName }}</strong>
+                      <p class="address-text">
+                        {{ addr.addressLine1 }}@if (addr.addressLine2) {, {{ addr.addressLine2 }}}@if (addr.landmark) { (Landmark: {{ addr.landmark }})}
+                      </p>
+                      <p class="locality-text">
+                        {{ addr.city }}, {{ addr.state }} — <strong>{{ addr.pincode }}</strong>
+                      </p>
+                      <p class="phone-text">
+                        <i class="ph ph-phone" aria-hidden="true"></i>
+                        <span>+91 {{ addr.recipientPhone }}</span>
+                      </p>
+                    </div>
                   </div>
                 }
-
-                <!-- Address Label & Presets -->
-                <div class="form-group mb-3">
-                  <label for="address-label" class="form-label">
-                    Address Label <span class="required-star">*</span>
-                  </label>
-                  <div class="label-preset-buttons">
-                    @for (preset of labelPresets; track preset) {
-                      <button
-                        type="button"
-                        class="preset-btn"
-                        [class.active]="addressForm.get('label')?.value === preset"
-                        (click)="selectLabel(preset)"
-                      >
-                        {{ preset }}
-                      </button>
-                    }
-                  </div>
-                  <input
-                    id="address-label"
-                    type="text"
-                    formControlName="label"
-                    class="form-control mt-2"
-                    placeholder="e.g. Home, Work, Parents' Home"
-                    maxlength="50"
-                  />
-                  @if (isFieldInvalid('label')) {
-                    <p class="error-msg">Label is required (max 50 chars).</p>
-                  }
-                </div>
-
-                <div class="form-row-2">
-                  <!-- Recipient Name -->
-                  <div class="form-group" [class.has-error]="isFieldInvalid('recipientName')">
-                    <label for="modal-recipientName" class="form-label">
-                      Recipient Full Name <span class="required-star">*</span>
-                    </label>
-                    <input
-                      id="modal-recipientName"
-                      type="text"
-                      formControlName="recipientName"
-                      class="form-control"
-                      placeholder="e.g. Rohan Pawar"
-                      maxlength="120"
-                    />
-                    @if (isFieldInvalid('recipientName')) {
-                      <p class="error-msg">Name must be between 2 and 120 chars.</p>
-                    }
-                  </div>
-
-                  <!-- Recipient Phone -->
-                  <div class="form-group" [class.has-error]="isFieldInvalid('recipientPhone')">
-                    <label for="modal-recipientPhone" class="form-label">
-                      Mobile Number <span class="required-star">*</span>
-                    </label>
-                    <div class="input-with-prefix">
-                      <span class="phone-prefix">+91</span>
-                      <input
-                        id="modal-recipientPhone"
-                        type="tel"
-                        formControlName="recipientPhone"
-                        class="form-control"
-                        placeholder="9876543210"
-                        maxlength="10"
-                      />
-                    </div>
-                    @if (isFieldInvalid('recipientPhone')) {
-                      <p class="error-msg">Valid 10-digit mobile number required.</p>
-                    }
-                  </div>
-                </div>
-
-                <!-- Address Line 1 -->
-                <div class="form-group mb-3" [class.has-error]="isFieldInvalid('addressLine1')">
-                  <label for="modal-addressLine1" class="form-label">
-                    Flat, House No., Building, Street <span class="required-star">*</span>
-                  </label>
-                  <input
-                    id="modal-addressLine1"
-                    type="text"
-                    formControlName="addressLine1"
-                    class="form-control"
-                    placeholder="e.g. Flat 402, Royal Palms, FC Road"
-                    maxlength="255"
-                  />
-                  @if (isFieldInvalid('addressLine1')) {
-                    <p class="error-msg">Address must be at least 5 characters.</p>
-                  }
-                </div>
-
-                <!-- Address Line 2 & Landmark -->
-                <div class="form-row-2">
-                  <div class="form-group">
-                    <label for="modal-addressLine2" class="form-label">Address Line 2 (Optional)</label>
-                    <input
-                      id="modal-addressLine2"
-                      type="text"
-                      formControlName="addressLine2"
-                      class="form-control"
-                      placeholder="e.g. Near City Pride, Shivajinagar"
-                      maxlength="255"
-                    />
-                  </div>
-
-                  <div class="form-group">
-                    <label for="modal-landmark" class="form-label">Landmark (Optional)</label>
-                    <input
-                      id="modal-landmark"
-                      type="text"
-                      formControlName="landmark"
-                      class="form-control"
-                      placeholder="e.g. Opposite Post Office"
-                      maxlength="150"
-                    />
-                  </div>
-                </div>
-
-                <!-- City, State, PIN -->
-                <div class="form-row-3">
-                  <div class="form-group" [class.has-error]="isFieldInvalid('city')">
-                    <label for="modal-city" class="form-label">City <span class="required-star">*</span></label>
-                    <input
-                      id="modal-city"
-                      type="text"
-                      formControlName="city"
-                      class="form-control"
-                      placeholder="e.g. Pune"
-                      maxlength="100"
-                    />
-                  </div>
-
-                  <div class="form-group" [class.has-error]="isFieldInvalid('state')">
-                    <label for="modal-state" class="form-label">State <span class="required-star">*</span></label>
-                    <input
-                      id="modal-state"
-                      type="text"
-                      formControlName="state"
-                      class="form-control"
-                      placeholder="e.g. Maharashtra"
-                      maxlength="100"
-                    />
-                  </div>
-
-                  <div class="form-group" [class.has-error]="isFieldInvalid('pincode')">
-                    <label for="modal-pincode" class="form-label">PIN Code <span class="required-star">*</span></label>
-                    <input
-                      id="modal-pincode"
-                      type="text"
-                      formControlName="pincode"
-                      class="form-control"
-                      placeholder="411001"
-                      maxlength="6"
-                    />
-                    @if (isFieldInvalid('pincode')) {
-                      <p class="error-msg">6-digit PIN required.</p>
-                    }
-                  </div>
-                </div>
-
-                <!-- Default checkbox -->
-                <div class="form-check mt-3">
-                  <input
-                    id="modal-isDefault"
-                    type="checkbox"
-                    formControlName="isDefault"
-                    class="form-check-input"
-                  />
-                  <label for="modal-isDefault" class="form-check-label">
-                    Set as my primary default delivery address
-                  </label>
-                </div>
               </div>
+            }
+          </section>
 
-              <div class="modal-footer">
+        </div>
+
+        <!-- Add / Edit Address Modal -->
+        @if (showAddressModal()) {
+          <div class="modal-backdrop" (click)="closeModal()" role="presentation">
+            <div class="modal-dialog address-modal" (click)="$event.stopPropagation()" role="dialog" aria-modal="true" aria-labelledby="modal-address-title">
+              <div class="modal-header">
+                <h3 id="modal-address-title" class="modal-title">
+                  {{ editingAddress() ? 'Edit Delivery Address' : 'Add New Delivery Address' }}
+                </h3>
                 <button
                   type="button"
-                  class="btn btn-outline"
+                  class="modal-close-btn"
                   (click)="closeModal()"
                   [disabled]="isSaving()"
+                  aria-label="Close dialog"
                 >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  class="btn btn-primary"
-                  [disabled]="isSaving() || addressForm.invalid"
-                >
-                  @if (isSaving()) {
-                    <span class="spinner-sm" aria-hidden="true"></span>
-                    <span>Saving...</span>
-                  } @else {
-                    <span>{{ editingAddress() ? 'Update Address' : 'Save Address' }}</span>
-                  }
+                  <i class="ph ph-x" aria-hidden="true"></i>
                 </button>
               </div>
-            </form>
+
+              <form [formGroup]="addressForm" (ngSubmit)="saveAddress()" novalidate>
+                <div class="modal-body">
+                  @if (saveError()) {
+                    <div class="modal-alert-error" role="alert">
+                      <i class="ph ph-warning-circle" aria-hidden="true"></i>
+                      <span>{{ saveError() }}</span>
+                    </div>
+                  }
+
+                  <!-- Address Label & Presets -->
+                  <div class="form-group mb-3">
+                    <label for="address-label" class="form-label">
+                      Address Label <span class="required-star">*</span>
+                    </label>
+                    <div class="label-preset-buttons">
+                      @for (preset of labelPresets; track preset) {
+                        <button
+                          type="button"
+                          class="preset-btn"
+                          [class.active]="addressForm.get('label')?.value === preset"
+                          (click)="selectLabel(preset)"
+                        >
+                          {{ preset }}
+                        </button>
+                      }
+                    </div>
+                    <input
+                      id="address-label"
+                      type="text"
+                      formControlName="label"
+                      class="form-control mt-2"
+                      placeholder="e.g. Home, Work, Parents' Home"
+                      maxlength="50"
+                    />
+                    @if (isFieldInvalid('label')) {
+                      <p class="error-msg">Label is required (max 50 chars).</p>
+                    }
+                  </div>
+
+                  <div class="form-row-2">
+                    <!-- Recipient Name -->
+                    <div class="form-group" [class.has-error]="isFieldInvalid('recipientName')">
+                      <label for="modal-recipientName" class="form-label">
+                        Recipient Full Name <span class="required-star">*</span>
+                      </label>
+                      <input
+                        id="modal-recipientName"
+                        type="text"
+                        formControlName="recipientName"
+                        class="form-control"
+                        placeholder="e.g. Rohan Pawar"
+                        maxlength="120"
+                      />
+                      @if (isFieldInvalid('recipientName')) {
+                        <p class="error-msg">Name must be between 2 and 120 chars.</p>
+                      }
+                    </div>
+
+                    <!-- Recipient Phone -->
+                    <div class="form-group" [class.has-error]="isFieldInvalid('recipientPhone')">
+                      <label for="modal-recipientPhone" class="form-label">
+                        Mobile Number <span class="required-star">*</span>
+                      </label>
+                      <div class="input-with-prefix">
+                        <span class="phone-prefix">+91</span>
+                        <input
+                          id="modal-recipientPhone"
+                          type="tel"
+                          formControlName="recipientPhone"
+                          class="form-control"
+                          placeholder="9876543210"
+                          maxlength="10"
+                        />
+                      </div>
+                      @if (isFieldInvalid('recipientPhone')) {
+                        <p class="error-msg">Valid 10-digit mobile number required.</p>
+                      }
+                    </div>
+                  </div>
+
+                  <!-- Address Line 1 -->
+                  <div class="form-group mb-3" [class.has-error]="isFieldInvalid('addressLine1')">
+                    <label for="modal-addressLine1" class="form-label">
+                      Flat, House No., Building, Street <span class="required-star">*</span>
+                    </label>
+                    <input
+                      id="modal-addressLine1"
+                      type="text"
+                      formControlName="addressLine1"
+                      class="form-control"
+                      placeholder="e.g. Flat 402, Royal Palms, FC Road"
+                      maxlength="255"
+                    />
+                    @if (isFieldInvalid('addressLine1')) {
+                      <p class="error-msg">Address must be at least 5 characters.</p>
+                    }
+                  </div>
+
+                  <!-- Address Line 2 & Landmark -->
+                  <div class="form-row-2">
+                    <div class="form-group">
+                      <label for="modal-addressLine2" class="form-label">Address Line 2 (Optional)</label>
+                      <input
+                        id="modal-addressLine2"
+                        type="text"
+                        formControlName="addressLine2"
+                        class="form-control"
+                        placeholder="e.g. Near City Pride, Shivajinagar"
+                        maxlength="255"
+                      />
+                    </div>
+
+                    <div class="form-group">
+                      <label for="modal-landmark" class="form-label">Landmark (Optional)</label>
+                      <input
+                        id="modal-landmark"
+                        type="text"
+                        formControlName="landmark"
+                        class="form-control"
+                        placeholder="e.g. Opposite Post Office"
+                        maxlength="150"
+                      />
+                    </div>
+                  </div>
+
+                  <!-- City, State, PIN -->
+                  <div class="form-row-3">
+                    <div class="form-group" [class.has-error]="isFieldInvalid('city')">
+                      <label for="modal-city" class="form-label">City <span class="required-star">*</span></label>
+                      <input
+                        id="modal-city"
+                        type="text"
+                        formControlName="city"
+                        class="form-control"
+                        placeholder="e.g. Pune"
+                        maxlength="100"
+                      />
+                    </div>
+
+                    <div class="form-group" [class.has-error]="isFieldInvalid('state')">
+                      <label for="modal-state" class="form-label">State <span class="required-star">*</span></label>
+                      <input
+                        id="modal-state"
+                        type="text"
+                        formControlName="state"
+                        class="form-control"
+                        placeholder="e.g. Maharashtra"
+                        maxlength="100"
+                      />
+                    </div>
+
+                    <div class="form-group" [class.has-error]="isFieldInvalid('pincode')">
+                      <label for="modal-pincode" class="form-label">PIN Code <span class="required-star">*</span></label>
+                      <input
+                        id="modal-pincode"
+                        type="text"
+                        formControlName="pincode"
+                        class="form-control"
+                        placeholder="411001"
+                        maxlength="6"
+                      />
+                      @if (isFieldInvalid('pincode')) {
+                        <p class="error-msg">6-digit PIN required.</p>
+                      }
+                    </div>
+                  </div>
+
+                  <!-- Default checkbox -->
+                  <div class="form-check mt-3">
+                    <input
+                      id="modal-isDefault"
+                      type="checkbox"
+                      formControlName="isDefault"
+                      class="form-check-input"
+                    />
+                    <label for="modal-isDefault" class="form-check-label">
+                      Set as my primary default delivery address
+                    </label>
+                  </div>
+                </div>
+
+                <div class="modal-footer">
+                  <button
+                    type="button"
+                    class="btn btn-outline"
+                    (click)="closeModal()"
+                    [disabled]="isSaving()"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    class="btn btn-primary"
+                    [disabled]="isSaving() || addressForm.invalid"
+                  >
+                    @if (isSaving()) {
+                      <span class="spinner-sm" aria-hidden="true"></span>
+                      <span>Saving...</span>
+                    } @else {
+                      <span>{{ editingAddress() ? 'Update Address' : 'Save Address' }}</span>
+                    }
+                  </button>
+                </div>
+              </form>
+            </div>
           </div>
+        }
+      } @else {
+        <!-- Unauthenticated fallback / safety state -->
+        <div class="unauthenticated-card" role="alert">
+          <div class="unauth-icon-wrap" aria-hidden="true">
+            <i class="ph ph-lock-key unauth-icon"></i>
+          </div>
+          <h2>No Active Session</h2>
+          <p>Please log in to view your profile and account information.</p>
+          <a routerLink="/login" class="login-redirect-btn">
+            <span>Go to Login</span>
+            <i class="ph ph-arrow-right" aria-hidden="true"></i>
+          </a>
         </div>
       }
-    } @else {
-      <!-- Unauthenticated fallback / safety state -->
-      <div class="unauthenticated-card" role="alert">
-        <h2>No Active Session</h2>
-        <p>Please log in to view your profile and account information.</p>
-        <a routerLink="/login" class="login-redirect-btn">Go to Login</a>
-      </div>
-    }
 
-  </div>
+    </div>
+  </main>
 </div>

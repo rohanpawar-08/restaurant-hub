@@ -364,4 +364,30 @@ describe('Admin Dashboard', () => {
     expect(component.selectedPreset()).toBe('custom');
     expect(spies.reportSpy).toHaveBeenCalledWith('2026-09-01', '2026-09-15');
   });
+
+  it('editorial styling: renders editorial overline, Phosphor icons, and avoids decorative emojis', () => {
+    setupSpies();
+
+    fixture = TestBed.createComponent(Dashboard);
+    component = fixture.componentInstance;
+    fixture.detectChanges();
+
+    const compiled = fixture.nativeElement as HTMLElement;
+
+    // Editorial overline
+    const overline = compiled.querySelector('.dashboard-overline');
+    expect(overline?.textContent?.trim()).toBe('OPERATIONS DASHBOARD');
+
+    // Title
+    const title = compiled.querySelector('.page-title');
+    expect(title?.textContent).toContain('Operations & Sales Dashboard');
+
+    // Phosphor icons present
+    const phosphorIcons = compiled.querySelectorAll('i.ph');
+    expect(phosphorIcons.length).toBeGreaterThan(0);
+
+    // No legacy emojis in rendered text content
+    const emojiRegex = /[🔄⚠️📦💰⚡📊✅🛑🔔🍳🛵❌🍽📋📈]/;
+    expect(emojiRegex.test(compiled.textContent || '')).toBe(false);
+  });
 });

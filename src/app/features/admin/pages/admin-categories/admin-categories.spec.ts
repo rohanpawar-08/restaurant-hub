@@ -207,4 +207,32 @@ describe('AdminCategories Component', () => {
     expect(component.deleteError()).toContain('This category still contains menu items');
     expect(component.categoryToDelete()).not.toBeNull();
   });
+
+  it('editorial styling: renders editorial overline, title, Phosphor icons, and no legacy emojis', () => {
+    vi.spyOn(adminMenuService, 'loadCategories').mockImplementation(() => {
+      (adminMenuService as any).categoriesState.set(mockCategories);
+      return of(mockCategories);
+    });
+
+    fixture = TestBed.createComponent(AdminCategories);
+    component = fixture.componentInstance;
+    fixture.detectChanges();
+
+    const compiled = fixture.nativeElement as HTMLElement;
+
+    // Overline & title
+    const overline = compiled.querySelector('.admin-overline');
+    expect(overline?.textContent?.trim()).toBe('CATALOG HIERARCHY');
+
+    const title = compiled.querySelector('.page-title');
+    expect(title?.textContent).toContain('Category Management');
+
+    // Phosphor icons present
+    const phosphorIcons = compiled.querySelectorAll('i.ph');
+    expect(phosphorIcons.length).toBeGreaterThan(0);
+
+    // No legacy emojis in rendered markup
+    const emojiRegex = /[🔄➕⚠️📁✏️⏸▶🗑️✕]/;
+    expect(emojiRegex.test(compiled.textContent || '')).toBe(false);
+  });
 });

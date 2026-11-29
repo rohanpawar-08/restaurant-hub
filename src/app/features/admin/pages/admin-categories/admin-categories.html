@@ -3,16 +3,17 @@
   <header class="page-header">
     <div class="header-content">
       <div class="header-titles">
+        <span class="admin-overline">CATALOG HIERARCHY</span>
         <h1 class="page-title">Category Management</h1>
         <p class="page-subtitle">Organize and structure the restaurant's culinary menu categories.</p>
       </div>
       <div class="header-actions">
-        <button type="button" class="btn-refresh" (click)="loadData()" [disabled]="isLoading()" title="Refresh Categories">
-          <span class="btn-icon">🔄</span>
-          <span>Refresh</span>
+        <button type="button" class="btn-refresh" (click)="loadData()" [disabled]="isLoading()" title="Refresh Categories" aria-label="Refresh categories">
+          <i class="ph ph-arrows-clockwise" aria-hidden="true" [class.spinning]="isLoading()"></i>
+          <span>{{ isLoading() ? 'Refreshing...' : 'Refresh' }}</span>
         </button>
-        <button type="button" class="btn-primary btn-add" (click)="openAddModal()">
-          <span class="btn-icon">➕</span>
+        <button type="button" class="btn-primary btn-add" (click)="openAddModal()" aria-label="Add new category">
+          <i class="ph ph-plus" aria-hidden="true"></i>
           <span>Add Category</span>
         </button>
       </div>
@@ -22,7 +23,7 @@
   <!-- Global Alert / Error State -->
   @if (generalError()) {
     <div class="alert alert-error" role="alert">
-      <span class="alert-icon">⚠️</span>
+      <i class="ph ph-warning-circle alert-icon" aria-hidden="true"></i>
       <div class="alert-content">
         <p class="alert-message">{{ generalError() }}</p>
       </div>
@@ -32,14 +33,16 @@
 
   <!-- Loading State -->
   @if (isLoading() && categories().length === 0) {
-    <div class="loading-container" aria-label="Loading categories">
-      <div class="spinner"></div>
+    <div class="loading-container" aria-label="Loading categories" aria-busy="true">
+      <div class="spinner" aria-hidden="true"></div>
       <p>Loading menu categories...</p>
     </div>
   } @else if (categories().length === 0) {
     <!-- Empty State -->
     <div class="empty-card">
-      <span class="empty-icon">📁</span>
+      <div class="empty-icon-box" aria-hidden="true">
+        <i class="ph ph-folder-notch-open"></i>
+      </div>
       <h2>No Categories Found</h2>
       <p>Start organizing your menu by creating your first food category.</p>
       <button type="button" class="btn-primary" (click)="openAddModal()">Create Category</button>
@@ -62,11 +65,10 @@
             @for (cat of categories(); track cat.id) {
               <tr [class.row-inactive]="cat.isActive === false">
                 <td class="cell-category">
-                  <span class="category-icon">{{ cat.icon }}</span>
                   <span class="category-name">{{ cat.name }}</span>
                 </td>
                 <td class="cell-slug">
-                  <code>/{{ cat.slug }}</code>
+                  <code class="slug-code">/{{ cat.slug }}</code>
                 </td>
                 <td class="cell-dishes">
                   <span class="dish-count-badge">{{ cat.itemCount || 0 }} items</span>
@@ -84,8 +86,10 @@
                     class="action-btn btn-edit"
                     (click)="openEditModal(cat)"
                     title="Edit Category Details"
+                    aria-label="Edit category"
                   >
-                    ✏️ Edit
+                    <i class="ph ph-pencil-simple" aria-hidden="true"></i>
+                    <span>Edit</span>
                   </button>
 
                   <button
@@ -95,8 +99,10 @@
                     [class.btn-activate]="cat.isActive === false"
                     (click)="toggleActive(cat)"
                     [title]="cat.isActive !== false ? 'Deactivate Category' : 'Activate Category'"
+                    [attr.aria-label]="cat.isActive !== false ? 'Deactivate ' + cat.name : 'Activate ' + cat.name"
                   >
-                    {{ cat.isActive !== false ? '⏸ Deactivate' : '▶ Activate' }}
+                    <i class="ph" [class.ph-pause]="cat.isActive !== false" [class.ph-play]="cat.isActive === false" aria-hidden="true"></i>
+                    <span>{{ cat.isActive !== false ? 'Deactivate' : 'Activate' }}</span>
                   </button>
 
                   <button
@@ -104,8 +110,10 @@
                     class="action-btn btn-delete"
                     (click)="openDeleteModal(cat)"
                     title="Delete Category"
+                    aria-label="Delete category"
                   >
-                    🗑️ Delete
+                    <i class="ph ph-trash" aria-hidden="true"></i>
+                    <span>Delete</span>
                   </button>
                 </td>
               </tr>
@@ -122,14 +130,16 @@
       <div class="modal-dialog" (click)="$event.stopPropagation()">
         <header class="modal-header">
           <h2 class="modal-title">{{ editingCategory() ? 'Edit Category' : 'Add New Category' }}</h2>
-          <button type="button" class="btn-close" (click)="closeModal()" aria-label="Close modal">✕</button>
+          <button type="button" class="btn-close" (click)="closeModal()" aria-label="Close modal">
+            <i class="ph ph-x" aria-hidden="true"></i>
+          </button>
         </header>
 
         <form [formGroup]="categoryForm" (ngSubmit)="onSubmitCategory()" novalidate>
           <div class="modal-body">
             @if (formError()) {
               <div class="alert alert-error" role="alert">
-                <span class="alert-icon">⚠️</span>
+                <i class="ph ph-warning-circle alert-icon" aria-hidden="true"></i>
                 <p class="alert-message">{{ formError() }}</p>
               </div>
             }
@@ -180,7 +190,7 @@
             <button type="button" class="btn-secondary" (click)="closeModal()" [disabled]="isSaving()">Cancel</button>
             <button type="submit" class="btn-primary" [disabled]="isSaving() || categoryForm.invalid">
               @if (isSaving()) {
-                <span class="spinner-sm"></span>
+                <span class="spinner-sm" aria-hidden="true"></span>
                 <span>Saving...</span>
               } @else {
                 <span>{{ editingCategory() ? 'Save Changes' : 'Create Category' }}</span>
@@ -198,13 +208,15 @@
       <div class="modal-dialog modal-dialog-sm" (click)="$event.stopPropagation()">
         <header class="modal-header header-danger">
           <h2 class="modal-title">Delete Category?</h2>
-          <button type="button" class="btn-close" (click)="closeDeleteModal()" aria-label="Close modal">✕</button>
+          <button type="button" class="btn-close" (click)="closeDeleteModal()" aria-label="Close modal">
+            <i class="ph ph-x" aria-hidden="true"></i>
+          </button>
         </header>
 
         <div class="modal-body">
           @if (deleteError()) {
             <div class="alert alert-error" role="alert">
-              <span class="alert-icon">⚠️</span>
+              <i class="ph ph-warning-circle alert-icon" aria-hidden="true"></i>
               <p class="alert-message">{{ deleteError() }}</p>
             </div>
           }
@@ -221,7 +233,7 @@
           <button type="button" class="btn-secondary" (click)="closeDeleteModal()" [disabled]="isDeleting()">Cancel</button>
           <button type="button" class="btn-danger" (click)="confirmDelete()" [disabled]="isDeleting()">
             @if (isDeleting()) {
-              <span class="spinner-sm"></span>
+              <span class="spinner-sm" aria-hidden="true"></span>
               <span>Deleting...</span>
             } @else {
               <span>Confirm Delete</span>

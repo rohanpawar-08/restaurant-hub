@@ -29,4 +29,44 @@ export class OrderSuccess {
         return method || 'Cash on Delivery';
     }
   }
+
+  /** Order status formatting helper */
+  getOrderStatusLabel(status: string | undefined | null): string {
+    switch (status) {
+      case 'confirmed':
+        return 'Confirmed';
+      case 'preparing':
+        return 'Preparing';
+      case 'ready':
+        return 'Ready';
+      case 'out_for_delivery':
+        return 'Out for Delivery';
+      case 'delivered':
+        return 'Delivered';
+      case 'cancelled':
+        return 'Cancelled';
+      default:
+        return status ? String(status) : 'Status Pending';
+    }
+  }
+
+  /** Status CSS modifier class */
+  getStatusClass(status: string | undefined | null): string {
+    switch (status) {
+      case 'confirmed':
+        return 'status-confirmed';
+      case 'preparing':
+        return 'status-preparing';
+      case 'ready':
+        return 'status-ready';
+      case 'out_for_delivery':
+        return 'status-out-for-delivery';
+      case 'delivered':
+        return 'status-delivered';
+      case 'cancelled':
+        return 'status-cancelled';
+      default:
+        return 'status-pending';
+    }
+  }
 }

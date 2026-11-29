@@ -13,7 +13,8 @@
     <div class="sidebar-header">
       <div class="sidebar-brand-row">
         <a routerLink="/admin" class="sidebar-brand" aria-label="Admin Dashboard" (click)="closeSidebar()">
-          🍽 <span>{{ restaurantName() }}</span>
+          <span class="sidebar-brand-icon material-symbols-rounded rh-icon-md" aria-hidden="true">restaurant</span>
+          <span>{{ restaurantName() }}</span>
         </a>
         <button
           type="button"
@@ -21,7 +22,7 @@
           aria-label="Close sidebar"
           (click)="closeSidebar()"
         >
-          ✕
+          <span class="material-symbols-rounded rh-icon-md" aria-hidden="true">close</span>
         </button>
       </div>
       <span class="admin-badge">ADMIN PORTAL</span>
@@ -38,7 +39,7 @@
             class="nav-item"
             (click)="closeSidebar()"
           >
-            <span class="nav-icon" aria-hidden="true">📊</span>
+            <span class="nav-icon material-symbols-rounded rh-icon-md" aria-hidden="true">dashboard</span>
             <span>Dashboard</span>
           </a>
         </li>
@@ -49,7 +50,7 @@
             class="nav-item"
             (click)="closeSidebar()"
           >
-            <span class="nav-icon" aria-hidden="true">📦</span>
+            <span class="nav-icon material-symbols-rounded rh-icon-md" aria-hidden="true">receipt_long</span>
             <span>Orders</span>
           </a>
         </li>
@@ -64,7 +65,7 @@
             class="nav-item"
             (click)="closeSidebar()"
           >
-            <span class="nav-icon" aria-hidden="true">🍔</span>
+            <span class="nav-icon material-symbols-rounded rh-icon-md" aria-hidden="true">restaurant_menu</span>
             <span>Food Menu</span>
           </a>
         </li>
@@ -75,7 +76,7 @@
             class="nav-item"
             (click)="closeSidebar()"
           >
-            <span class="nav-icon" aria-hidden="true">📑</span>
+            <span class="nav-icon material-symbols-rounded rh-icon-md" aria-hidden="true">category</span>
             <span>Categories</span>
           </a>
         </li>
@@ -90,7 +91,7 @@
             class="nav-item"
             (click)="closeSidebar()"
           >
-            <span class="nav-icon" aria-hidden="true">⚙️</span>
+            <span class="nav-icon material-symbols-rounded rh-icon-md" aria-hidden="true">settings</span>
             <span>Restaurant Settings</span>
           </a>
         </li>
@@ -99,7 +100,7 @@
 
     <div class="sidebar-footer">
       <a routerLink="/" class="view-store-btn" (click)="closeSidebar()">
-        <span aria-hidden="true">🏪</span>
+        <span class="material-symbols-rounded rh-icon-sm" aria-hidden="true">storefront</span>
         <span>View Customer Store</span>
       </a>
     </div>
@@ -117,7 +118,7 @@
           [attr.aria-expanded]="isSidebarOpen()"
           (click)="toggleSidebar()"
         >
-          <span aria-hidden="true">☰</span>
+          <span class="material-symbols-rounded rh-icon-md" aria-hidden="true">menu</span>
         </button>
         <span class="env-tag">Operations Console</span>
       </div>

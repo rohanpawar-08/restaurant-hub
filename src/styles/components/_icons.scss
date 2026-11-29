@@ -1,0 +1,81 @@
+@use "material-symbols/rounded";
+
+/* =============================================================================
+   RestaurantHub V1.1 Material Symbols & Icon Utilities
+============================================================================= */
+
+.rh-icon,
+.material-symbols-rounded {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  vertical-align: middle;
+  line-height: 1;
+  font-family: 'Material Symbols Rounded', sans-serif;
+  font-weight: normal;
+  font-style: normal;
+  font-size: 1.5rem; // 24px default
+  width: 1em;
+  height: 1em;
+  color: currentColor;
+  user-select: none;
+  flex-shrink: 0;
+  letter-spacing: normal;
+  text-transform: none;
+  white-space: nowrap;
+  word-wrap: normal;
+  direction: ltr;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+  font-feature-settings: 'liga';
+}
+
+/* --- Icon Sizes --- */
+.rh-icon-xs {
+  font-size: 0.875rem; // 14px
+}
+
+.rh-icon-sm {
+  font-size: 1.125rem; // 18px
+}
+
+.rh-icon-md {
+  font-size: 1.5rem; // 24px
+}
+
+.rh-icon-lg {
+  font-size: 2rem; // 32px
+}
+
+.rh-icon-xl {
+  font-size: 2.5rem; // 40px
+}
+
+/* --- Filled Variant (Variable Font Setting) --- */
+.rh-icon-filled {
+  font-variation-settings: 'FILL' 1, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+}
+
+/* --- Common Contextual Alignments --- */
+.rh-icon-prefix {
+  margin-right: 0.5rem;
+}
+
+.rh-icon-suffix {
+  margin-left: 0.5rem;
+}
+
+/* --- Micro-Spin Animation for Loading / Refresh Icons --- */
+.rh-icon-spinning {
+  animation: rhIconSpin 1s linear infinite;
+}
+
+@keyframes rhIconSpin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}

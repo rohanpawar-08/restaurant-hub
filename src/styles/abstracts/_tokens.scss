@@ -1,0 +1,126 @@
+@use "variables" as *;
+
+/* =============================================================================
+   RestaurantHub V1.1 CSS Custom Properties (Design Tokens)
+============================================================================= */
+
+:root {
+  /* --- Primary Brand Scale --- */
+  --rh-primary-50:  #{$rh-primary-50};
+  --rh-primary-100: #{$rh-primary-100};
+  --rh-primary-200: #{$rh-primary-200};
+  --rh-primary-300: #{$rh-primary-300};
+  --rh-primary-400: #{$rh-primary-400};
+  --rh-primary-500: #{$rh-primary-500};
+  --rh-primary-600: #{$rh-primary-600};
+  --rh-primary-700: #{$rh-primary-700};
+  --rh-primary-800: #{$rh-primary-800};
+  --rh-primary-900: #{$rh-primary-900};
+
+  --rh-primary:        var(--rh-primary-600);
+  --rh-primary-hover:  var(--rh-primary-700);
+  --rh-primary-active: var(--rh-primary-800);
+  --rh-primary-light:  var(--rh-primary-50);
+
+  /* --- Secondary & Accent Scale --- */
+  --rh-secondary-50:  #{$rh-secondary-50};
+  --rh-secondary-100: #{$rh-secondary-100};
+  --rh-secondary-500: #{$rh-secondary-500};
+  --rh-secondary-600: #{$rh-secondary-600};
+  --rh-secondary-700: #{$rh-secondary-700};
+  --rh-secondary:     var(--rh-secondary-600);
+
+  --rh-accent:       #{$rh-accent-500};
+  --rh-accent-hover: #{$rh-accent-600};
+
+  /* --- Surfaces & Canvas --- */
+  --rh-surface-canvas:        #{$rh-surface-canvas};
+  --rh-surface-card:          #{$rh-surface-card};
+  --rh-surface-muted:         #{$rh-surface-muted};
+  --rh-surface-subtle:        #{$rh-surface-subtle};
+  --rh-surface-admin:         #{$rh-surface-admin};
+  --rh-surface-admin-sidebar: #{$rh-surface-admin-sidebar};
+
+  /* --- Text Hierarchy --- */
+  --rh-text-primary:   #{$rh-text-primary};
+  --rh-text-secondary: #{$rh-text-secondary};
+  --rh-text-muted:     #{$rh-text-muted};
+  --rh-text-disabled:  #{$rh-text-disabled};
+  --rh-text-inverse:   #{$rh-text-inverse};
+
+  /* --- Borders --- */
+  --rh-border-light:   #{$rh-border-light};
+  --rh-border-default: #{$rh-border-default};
+  --rh-border-strong:  #{$rh-border-strong};
+  --rh-border-primary: #{$rh-border-primary};
+
+  /* --- Dietary Standards --- */
+  --rh-diet-veg:        #{$rh-diet-veg};
+  --rh-diet-veg-bg:     #{$rh-diet-veg-bg};
+  --rh-diet-non-veg:    #{$rh-diet-non-veg};
+  --rh-diet-non-veg-bg: #{$rh-diet-non-veg-bg};
+
+  /* --- Operational Order Status --- */
+  --rh-status-confirmed:      #{$rh-status-confirmed};
+  --rh-status-confirmed-bg:   #{$rh-status-confirmed-bg};
+  --rh-status-preparing:      #{$rh-status-preparing};
+  --rh-status-preparing-bg:   #{$rh-status-preparing-bg};
+  --rh-status-ready:          #{$rh-status-ready};
+  --rh-status-ready-bg:       #{$rh-status-ready-bg};
+  --rh-status-dispatch:       #{$rh-status-dispatch};
+  --rh-status-dispatch-bg:    #{$rh-status-dispatch-bg};
+  --rh-status-delivered:      #{$rh-status-delivered};
+  --rh-status-delivered-bg:   #{$rh-status-delivered-bg};
+  --rh-status-cancelled:      #{$rh-status-cancelled};
+  --rh-status-cancelled-bg:   #{$rh-status-cancelled-bg};
+
+  /* --- Alert Status Feedback --- */
+  --rh-success:    #{$rh-success};
+  --rh-success-bg: #{$rh-success-bg};
+  --rh-warning:    #{$rh-warning};
+  --rh-warning-bg: #{$rh-warning-bg};
+  --rh-danger:     #{$rh-danger};
+  --rh-danger-bg:  #{$rh-danger-bg};
+  --rh-info:       #{$rh-info};
+  --rh-info-bg:    #{$rh-info-bg};
+
+  /* --- Typography Font Families --- */
+  --rh-font-sans: #{$rh-font-sans};
+  --rh-font-mono: #{$rh-font-mono};
+
+  /* --- Spacing --- */
+  --rh-space-1:  #{$rh-space-1};
+  --rh-space-2:  #{$rh-space-2};
+  --rh-space-3:  #{$rh-space-3};
+  --rh-space-4:  #{$rh-space-4};
+  --rh-space-5:  #{$rh-space-5};
+  --rh-space-6:  #{$rh-space-6};
+  --rh-space-8:  #{$rh-space-8};
+  --rh-space-10: #{$rh-space-10};
+  --rh-space-12: #{$rh-space-12};
+  --rh-space-16: #{$rh-space-16};
+
+  /* --- Radii --- */
+  --rh-radius-xs:   #{$rh-radius-xs};
+  --rh-radius-sm:   #{$rh-radius-sm};
+  --rh-radius-md:   #{$rh-radius-md};
+  --rh-radius-lg:   #{$rh-radius-lg};
+  --rh-radius-xl:   #{$rh-radius-xl};
+  --rh-radius-full: #{$rh-radius-full};
+
+  /* --- Elevations & Shadows --- */
+  --rh-shadow-xs:   #{$rh-shadow-xs};
+  --rh-shadow-sm:   #{$rh-shadow-sm};
+  --rh-shadow-md:   #{$rh-shadow-md};
+  --rh-shadow-lg:   #{$rh-shadow-lg};
+  --rh-shadow-xl:   #{$rh-shadow-xl};
+  --rh-shadow-glow: #{$rh-shadow-glow};
+
+  /* --- Focus Rings & Transitions --- */
+  --rh-focus-ring:        #{$rh-focus-ring};
+  --rh-focus-ring-offset: #{$rh-focus-ring-offset};
+
+  --rh-transition-fast:   #{$rh-transition-fast};
+  --rh-transition-normal: #{$rh-transition-normal};
+  --rh-transition-smooth: #{$rh-transition-smooth};
+}

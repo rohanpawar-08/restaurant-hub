@@ -31,23 +31,9 @@ describe('FoodCard Component', () => {
     price: 450,
     rating: 4.9,
     image: 'pasta.jpg',
-    isVeg: true,
+    isVeg: false,
     isPopular: false,
     isAvailable: false,
-  };
-
-  const mockNewUnratedFood: Food = {
-    id: '3',
-    name: 'Avocado Toast',
-    description: 'Fresh artisanal sourdough with avocado',
-    category: 'Breakfast',
-    categorySlug: 'breakfast',
-    price: 180,
-    rating: 0.0,
-    image: 'toast.jpg',
-    isVeg: true,
-    isPopular: false,
-    isAvailable: true,
   };
 
   beforeEach(async () => {
@@ -59,7 +45,7 @@ describe('FoodCard Component', () => {
     cartService = TestBed.inject(CartService);
   });
 
-  it('should create and render available food item with Add to Cart button enabled', () => {
+  it('should create and render available food item with Add button enabled', () => {
     fixture = TestBed.createComponent(FoodCard);
     fixture.componentRef.setInput('food', mockAvailableFood);
     component = fixture.componentInstance;
@@ -68,40 +54,42 @@ describe('FoodCard Component', () => {
     expect(component).toBeTruthy();
     const compiled = fixture.nativeElement as HTMLElement;
     expect(compiled.textContent).toContain('Margherita Pizza');
-    expect(compiled.textContent).toContain('Add to Cart');
+    expect(compiled.textContent).toContain('Add');
 
-    const addBtn = compiled.querySelector('.add-to-cart-btn') as HTMLButtonElement;
+    const addBtn = compiled.querySelector('.btn-add') as HTMLButtonElement;
     expect(addBtn.disabled).toBe(false);
   });
 
-  it('should render unavailable food item with Sold Out badge and disabled button', () => {
+  it('should render unavailable food item with Sold out text and disabled button', () => {
     fixture = TestBed.createComponent(FoodCard);
     fixture.componentRef.setInput('food', mockUnavailableFood);
     component = fixture.componentInstance;
     fixture.detectChanges();
 
     const compiled = fixture.nativeElement as HTMLElement;
-    expect(compiled.textContent).toContain('Sold Out');
-    expect(compiled.textContent).toContain('Unavailable');
+    expect(compiled.textContent).toContain('Sold out');
 
-    const unavailBtn = compiled.querySelector('.btn-unavailable') as HTMLButtonElement;
-    expect(unavailBtn).toBeTruthy();
-    expect(unavailBtn.disabled).toBe(true);
+    const soldOutBtn = compiled.querySelector('.btn-sold-out') as HTMLButtonElement;
+    expect(soldOutBtn).toBeTruthy();
+    expect(soldOutBtn.disabled).toBe(true);
   });
 
-  it('should render "New" badge for unrated food (rating <= 0) without displaying 0.0 stars', () => {
+  it('should render dietary marker with correct veg/non-veg class', () => {
     fixture = TestBed.createComponent(FoodCard);
-    fixture.componentRef.setInput('food', mockNewUnratedFood);
-    component = fixture.componentInstance;
+    fixture.componentRef.setInput('food', mockAvailableFood);
     fixture.detectChanges();
 
-    const compiled = fixture.nativeElement as HTMLElement;
-    expect(compiled.textContent).toContain('New');
-    expect(compiled.textContent).not.toContain('0.0');
-    expect(compiled.querySelector('.rating-badge-new')).toBeTruthy();
+    const vegMarker = fixture.nativeElement.querySelector('.diet-marker.veg');
+    expect(vegMarker).toBeTruthy();
+
+    fixture.componentRef.setInput('food', mockUnavailableFood);
+    fixture.detectChanges();
+
+    const nonVegMarker = fixture.nativeElement.querySelector('.diet-marker.non-veg');
+    expect(nonVegMarker).toBeTruthy();
   });
 
-  it('should add item to cart on clicking Add to Cart for available food', () => {
+  it('should add item to cart on clicking Add for available food', () => {
     const addSpy = vi.spyOn(cartService, 'addToCart');
 
     fixture = TestBed.createComponent(FoodCard);
@@ -109,18 +97,17 @@ describe('FoodCard Component', () => {
     component = fixture.componentInstance;
     fixture.detectChanges();
 
-    const addBtn = fixture.nativeElement.querySelector('.add-to-cart-btn') as HTMLButtonElement;
+    const addBtn = fixture.nativeElement.querySelector('.btn-add') as HTMLButtonElement;
     addBtn.click();
 
     expect(addSpy).toHaveBeenCalledWith(mockAvailableFood);
     expect(component.isAdded()).toBe(true);
   });
 
-  it('should render uploaded /media/ image correctly and fallback to placeholder on image error', () => {
+  it('should render food image and fallback to neutral text on image error', () => {
     const mediaFood: Food = {
       ...mockAvailableFood,
-      image: '/media/food/5c64b94c-7abd.jpg',
-      icon: '🍕',
+      image: '/media/food/pizza.jpg',
     };
 
     fixture = TestBed.createComponent(FoodCard);
@@ -131,14 +118,14 @@ describe('FoodCard Component', () => {
     const compiled = fixture.nativeElement as HTMLElement;
     const img = compiled.querySelector('.food-img') as HTMLImageElement;
     expect(img).toBeTruthy();
-    expect(img.getAttribute('src')).toBe('/media/food/5c64b94c-7abd.jpg');
+    expect(img.getAttribute('src')).toBe('/media/food/pizza.jpg');
 
     // Simulate broken image error
     component.onImageError();
     fixture.detectChanges();
 
     expect(compiled.querySelector('.food-img')).toBeFalsy();
-    expect(compiled.querySelector('.image-placeholder')).toBeTruthy();
-    expect(compiled.textContent).toContain('🍕');
+    expect(compiled.querySelector('.image-fallback')).toBeTruthy();
+    expect(compiled.textContent).toContain('Image unavailable');
   });
 });

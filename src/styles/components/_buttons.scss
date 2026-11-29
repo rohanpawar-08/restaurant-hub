@@ -1,0 +1,188 @@
+@use "../abstracts/variables" as *;
+
+/* =============================================================================
+   RestaurantHub V1.1 Reusable Button Foundation
+============================================================================= */
+
+.rh-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  font-family: inherit;
+  font-size: var(--rh-text-sm, 0.875rem);
+  font-weight: 600;
+  line-height: 1.25;
+  padding: 0.625rem 1.25rem;
+  min-height: 44px; // Minimum touch target recommendation
+  border-radius: var(--rh-radius-md, 12px);
+  border: 1px solid transparent;
+  cursor: pointer;
+  text-decoration: none;
+  user-select: none;
+  white-space: nowrap;
+  vertical-align: middle;
+  transition:
+    background-color var(--rh-transition-fast, 150ms ease),
+    border-color var(--rh-transition-fast, 150ms ease),
+    color var(--rh-transition-fast, 150ms ease),
+    transform var(--rh-transition-fast, 150ms ease),
+    box-shadow var(--rh-transition-fast, 150ms ease);
+
+  &:hover:not(:disabled):not(.is-disabled) {
+    transform: translateY(-1px);
+  }
+
+  &:active:not(:disabled):not(.is-disabled) {
+    transform: translateY(0) scale(0.98);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--rh-focus-ring, rgba(234, 88, 12, 0.45));
+    outline-offset: 2px;
+  }
+
+  &:disabled,
+  &.is-disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+    pointer-events: none;
+    transform: none;
+    box-shadow: none;
+  }
+}
+
+/* --- Variants --- */
+.rh-btn-primary {
+  background-color: var(--rh-primary-600, #ea580c);
+  color: var(--rh-text-inverse, #ffffff);
+  box-shadow: 0 2px 8px rgba(234, 88, 12, 0.25);
+
+  &:hover:not(:disabled):not(.is-disabled) {
+    background-color: var(--rh-primary-700, #c2410c);
+    box-shadow: 0 4px 12px rgba(234, 88, 12, 0.35);
+  }
+
+  &:active:not(:disabled):not(.is-disabled) {
+    background-color: var(--rh-primary-800, #9a3412);
+  }
+}
+
+.rh-btn-secondary {
+  background-color: var(--rh-secondary-600, #0d9488);
+  color: var(--rh-text-inverse, #ffffff);
+  box-shadow: 0 2px 8px rgba(13, 148, 136, 0.2);
+
+  &:hover:not(:disabled):not(.is-disabled) {
+    background-color: var(--rh-secondary-700, #0f766e);
+    box-shadow: 0 4px 12px rgba(13, 148, 136, 0.3);
+  }
+}
+
+.rh-btn-outline {
+  background-color: transparent;
+  color: var(--rh-text-primary, #0f172a);
+  border-color: var(--rh-border-strong, #cbd5e1);
+
+  &:hover:not(:disabled):not(.is-disabled) {
+    background-color: var(--rh-surface-subtle, #f9f6f0);
+    border-color: var(--rh-primary-500, #f97316);
+    color: var(--rh-primary-600, #ea580c);
+  }
+}
+
+.rh-btn-danger {
+  background-color: var(--rh-danger, #dc2626);
+  color: var(--rh-text-inverse, #ffffff);
+  box-shadow: 0 2px 8px rgba(220, 38, 38, 0.25);
+
+  &:hover:not(:disabled):not(.is-disabled) {
+    background-color: #b91c1c;
+    box-shadow: 0 4px 12px rgba(220, 38, 38, 0.35);
+  }
+}
+
+.rh-btn-ghost {
+  background-color: transparent;
+  color: var(--rh-text-secondary, #475569);
+  border-color: transparent;
+
+  &:hover:not(:disabled):not(.is-disabled) {
+    background-color: rgba(15, 23, 42, 0.05);
+    color: var(--rh-text-primary, #0f172a);
+  }
+}
+
+.rh-btn-icon {
+  width: 44px;
+  height: 44px;
+  min-height: 44px;
+  padding: 0;
+  border-radius: var(--rh-radius-full, 9999px);
+  background-color: transparent;
+  color: var(--rh-text-secondary, #475569);
+  border: 1px solid var(--rh-border-default, #e2e8f0);
+
+  &:hover:not(:disabled):not(.is-disabled) {
+    background-color: var(--rh-surface-subtle, #f9f6f0);
+    color: var(--rh-primary-600, #ea580c);
+    border-color: var(--rh-primary-300, #fdba74);
+  }
+}
+
+/* --- Sizes --- */
+.rh-btn-sm {
+  font-size: var(--rh-text-xs, 0.75rem);
+  padding: 0.375rem 0.75rem;
+  min-height: 36px;
+  border-radius: var(--rh-radius-sm, 8px);
+  gap: 0.35rem;
+
+  &.rh-btn-icon {
+    width: 36px;
+    height: 36px;
+    min-height: 36px;
+  }
+}
+
+.rh-btn-lg {
+  font-size: var(--rh-text-base, 1rem);
+  padding: 0.75rem 1.75rem;
+  min-height: 50px;
+  border-radius: var(--rh-radius-lg, 16px);
+  gap: 0.65rem;
+}
+
+.rh-btn-block {
+  width: 100%;
+}
+
+/* --- Loading Indicator Integration --- */
+.rh-btn.is-loading {
+  position: relative;
+  pointer-events: none;
+  color: transparent !important;
+
+  &::after {
+    content: '';
+    position: absolute;
+    width: 1.125rem;
+    height: 1.125rem;
+    border: 2px solid rgba(255, 255, 255, 0.3);
+    border-radius: 50%;
+    border-top-color: #ffffff;
+    animation: rhBtnSpin 0.7s linear infinite;
+  }
+
+  &.rh-btn-outline::after,
+  &.rh-btn-ghost::after {
+    border-color: rgba(15, 23, 42, 0.2);
+    border-top-color: var(--rh-primary-600, #ea580c);
+  }
+}
+
+@keyframes rhBtnSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}

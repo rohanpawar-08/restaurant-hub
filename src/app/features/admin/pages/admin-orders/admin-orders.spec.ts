@@ -287,4 +287,29 @@ describe('AdminOrders', () => {
 
     expect(noteSpy).toHaveBeenCalledWith(mockOrders[0].id, 'Customer requested extra spicy curry');
   });
+
+  it('editorial styling: renders editorial overline, Phosphor icons, and avoids decorative emojis', () => {
+    (adminService as any).adminOrdersState.set(mockOrders);
+    fixture = TestBed.createComponent(AdminOrders);
+    component = fixture.componentInstance;
+    fixture.detectChanges();
+
+    const compiled = fixture.nativeElement as HTMLElement;
+
+    // Editorial overline
+    const overline = compiled.querySelector('.orders-overline');
+    expect(overline?.textContent?.trim()).toBe('FULFILLMENT QUEUE');
+
+    // Title
+    const title = compiled.querySelector('.page-title');
+    expect(title?.textContent).toContain('Order Management');
+
+    // Phosphor icons present
+    const phosphorIcons = compiled.querySelectorAll('i.ph');
+    expect(phosphorIcons.length).toBeGreaterThan(0);
+
+    // No legacy emojis in rendered text content
+    const emojiRegex = /[🔄⚠️📭🍳❌✨🛵✅✏️➕]/;
+    expect(emojiRegex.test(compiled.textContent || '')).toBe(false);
+  });
 });

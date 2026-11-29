@@ -3,11 +3,15 @@
   <header class="checkout-header">
     <div class="header-inner">
       <nav class="checkout-breadcrumbs" aria-label="Checkout Progress">
-        <a routerLink="/cart" class="breadcrumb-link">🛒 Cart</a>
-        <span class="breadcrumb-separator" aria-hidden="true">›</span>
-        <span class="breadcrumb-current" aria-current="step">Checkout & Delivery</span>
+        <a routerLink="/cart" class="breadcrumb-link">
+          <i class="ph ph-arrow-left" aria-hidden="true"></i>
+          <span>Cart</span>
+        </a>
+        <span class="breadcrumb-separator" aria-hidden="true">/</span>
+        <span class="breadcrumb-current" aria-current="step">Checkout &amp; Delivery</span>
       </nav>
-      <h1 class="checkout-title">Secure Checkout</h1>
+      <span class="checkout-overline">CHECKOUT</span>
+      <h1 class="checkout-title">Complete your order.</h1>
       <p class="checkout-subtitle">
         Enter your delivery address and choose a payment method to complete your order.
       </p>
@@ -63,6 +67,8 @@
                         class="saved-address-pill-card"
                         [class.selected]="selectedAddressId() === addr.id"
                         (click)="selectSavedAddress(addr)"
+                        (keydown.enter)="selectSavedAddress(addr)"
+                        (keydown.space)="$event.preventDefault(); selectSavedAddress(addr)"
                         tabindex="0"
                         role="button"
                         [attr.aria-pressed]="selectedAddressId() === addr.id"
@@ -75,7 +81,7 @@
                         </div>
                         <strong class="pill-recipient">{{ addr.recipientName }}</strong>
                         <p class="pill-address">{{ addr.addressLine1 }}{{ addr.addressLine2 ? ', ' + addr.addressLine2 : '' }}</p>
-                        <span class="pill-pincode">PIN: {{ addr.pincode }} • 📞 {{ addr.recipientPhone }}</span>
+                        <span class="pill-pincode">PIN: {{ addr.pincode }} &bull; <i class="ph ph-phone" aria-hidden="true"></i> {{ addr.recipientPhone }}</span>
                       </div>
                     }
                   </div>
@@ -249,7 +255,7 @@
                       [attr.aria-describedby]="isFieldInvalid('pincode') ? 'pincode-error' : null"
                     />
                     @if (availabilityLoading()) {
-                      <div class="pincode-inline-spinner" title="Checking PIN availability...">
+                      <div class="pincode-inline-spinner" title="Checking PIN availability..." aria-hidden="true">
                         <span class="btn-spinner inline-spinner" aria-hidden="true"></span>
                       </div>
                     }
@@ -264,24 +270,26 @@
                   @if (checkoutForm.get('pincode')?.valid && !availabilityLoading() && availability()) {
                     <div
                       class="pincode-status-box"
+                      role="status"
+                      aria-live="polite"
                       [class.serviceable]="isPincodeServiceable()"
                       [class.unserviceable]="isPincodeServiceable() === false"
                     >
                       @if (isPincodeServiceable()) {
                         <div class="status-badge success">
-                          <span class="badge-icon" aria-hidden="true">✓</span>
+                          <i class="ph ph-check-circle badge-icon" aria-hidden="true"></i>
                           <span>Delivery available for <strong>{{ checkoutForm.get('pincode')?.value }}</strong></span>
                         </div>
                       } @else if (isPincodeServiceable() === false) {
                         <div class="status-badge error">
-                          <span class="badge-icon" aria-hidden="true">✕</span>
+                          <i class="ph ph-x-circle badge-icon" aria-hidden="true"></i>
                           <span>Delivery is not available for PIN code <strong>{{ checkoutForm.get('pincode')?.value }}</strong></span>
                         </div>
                       }
 
                       @if (!isRestaurantOpen()) {
                         <div class="status-alert warning">
-                          <span class="alert-icon" aria-hidden="true">🕒</span>
+                          <i class="ph ph-clock alert-icon" aria-hidden="true"></i>
                           <span>Restaurant is currently closed.</span>
                         </div>
                       }
@@ -340,7 +348,19 @@
                     />
                     <div class="payment-card-content">
                       <div class="option-header">
-                        <span class="option-icon" aria-hidden="true">{{ option.icon }}</span>
+                        <span class="option-icon" aria-hidden="true">
+                          @switch (option.id) {
+                            @case ('cod') {
+                              <i class="ph ph-money"></i>
+                            }
+                            @case ('upi') {
+                              <i class="ph ph-device-mobile"></i>
+                            }
+                            @case ('card') {
+                              <i class="ph ph-credit-card"></i>
+                            }
+                          }
+                        </span>
                         <div class="option-titles">
                           <span class="option-title">{{ option.title }}</span>
                           <span class="option-subtitle">
@@ -368,7 +388,7 @@
 
               @if (onlinePaymentNotice()) {
                 <div class="payment-notice-banner" role="alert">
-                  <span class="notice-icon" aria-hidden="true">ℹ️</span>
+                  <i class="ph ph-info notice-icon" aria-hidden="true"></i>
                   <div class="notice-text">
                     <strong>Online Payment Notice</strong>
                     <p>{{ onlinePaymentNotice() }}</p>
@@ -393,7 +413,7 @@
                   <span class="btn-spinner" aria-hidden="true"></span>
                   <span>Placing Order...</span>
                 } @else {
-                  <span>Place Order • {{ grandTotal() | currency: 'INR' : 'symbol' : '1.0-2' }}</span>
+                  <span>Place Order &bull; {{ grandTotal() | currency: 'INR' : 'symbol' : '1.0-2' }}</span>
                 }
               </button>
             </div>
@@ -420,7 +440,9 @@
                         (error)="onImageError(item.food.id)"
                       />
                     } @else {
-                      <span>{{ item.food.icon || '🍽' }}</span>
+                      <div class="item-image-fallback" aria-hidden="true">
+                        <i class="ph ph-bowl-food"></i>
+                      </div>
                     }
                   </div>
 
@@ -456,7 +478,8 @@
 
               @if (deliveryFee() === 0) {
                 <div class="free-delivery-applied">
-                  <span>🎉 Free delivery unlocked!</span>
+                  <i class="ph ph-sparkle" aria-hidden="true"></i>
+                  <span>Free delivery unlocked!</span>
                 </div>
               }
 
@@ -473,7 +496,7 @@
             <!-- Operating Rules Alerts -->
             @if (amountNeededForMinimum() > 0) {
               <div class="minimum-order-banner" role="alert">
-                <span class="warning-icon" aria-hidden="true">⚠️</span>
+                <i class="ph ph-warning-circle warning-icon" aria-hidden="true"></i>
                 <div class="banner-text">
                   <strong>Minimum Order Not Met</strong>
                   <p>Add {{ amountNeededForMinimum() | currency: 'INR' : 'symbol' : '1.0-2' }} more to reach the minimum order.</p>
@@ -483,7 +506,7 @@
 
             @if (!isRestaurantOpen()) {
               <div class="restaurant-closed-banner" role="alert">
-                <span class="warning-icon" aria-hidden="true">🕒</span>
+                <i class="ph ph-clock warning-icon" aria-hidden="true"></i>
                 <div class="banner-text">
                   <strong>Restaurant Closed</strong>
                   <p>We are currently closed according to our weekly schedule.</p>
@@ -493,7 +516,7 @@
 
             @if (isPincodeServiceable() === false && checkoutForm.get('pincode')?.valid) {
               <div class="unserviceable-banner" role="alert">
-                <span class="warning-icon" aria-hidden="true">📍</span>
+                <i class="ph ph-map-pin warning-icon" aria-hidden="true"></i>
                 <div class="banner-text">
                   <strong>Delivery Unavailable</strong>
                   <p>Delivery is not available for PIN code {{ checkoutForm.get('pincode')?.value }}.</p>
@@ -513,24 +536,17 @@
                   <span class="btn-spinner" aria-hidden="true"></span>
                   <span>Processing...</span>
                 } @else {
-                  <span>Confirm & Place Order →</span>
+                  <span>Confirm &amp; Place Order</span>
+                  <i class="ph ph-arrow-right" aria-hidden="true"></i>
                 }
               </button>
             </div>
 
-            <div class="checkout-guarantee">
-              <div class="guarantee-item">
-                <span class="guarantee-icon">🔒</span>
-                <span>Encrypted & safe checkout</span>
-              </div>
-              <div class="guarantee-item">
-                <span class="guarantee-icon">⚡</span>
-                <span>Freshly prepared & hot delivery</span>
-              </div>
-            </div>
-
             <div class="back-to-cart-link">
-              <a routerLink="/cart">← Modify Cart Items</a>
+              <a routerLink="/cart">
+                <i class="ph ph-arrow-left" aria-hidden="true"></i>
+                <span>Modify Cart Items</span>
+              </a>
             </div>
           </div>
         </aside>
@@ -539,7 +555,7 @@
       <!-- Protected Empty Cart State -->
       <div class="empty-checkout-state" role="status">
         <div class="empty-icon-wrapper" aria-hidden="true">
-          <span class="empty-icon">🍽️</span>
+          <i class="ph ph-bowl-food empty-icon"></i>
         </div>
         <h2 class="empty-title">Your Cart is Empty</h2>
         <p class="empty-desc">

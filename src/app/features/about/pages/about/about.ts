@@ -52,37 +52,37 @@ export class About {
 
   readonly coreValues: CoreValue[] = [
     {
-      icon: '🌿',
+      icon: 'ph-plant',
       title: 'Fresh & Authentic Ingredients',
       description:
         'We source fresh produce, farm-selected herbs, and authentic regional spices every single day to ensure rich aroma and taste.',
     },
     {
-      icon: '👨‍🍳',
+      icon: 'ph-chef-hat',
       title: 'Artisan Culinary Mastery',
       description:
         'Our skilled chefs blend time-honored traditional cooking methods with contemporary presentation and utmost passion.',
     },
     {
-      icon: '⚡',
+      icon: 'ph-lightning',
       title: 'Prompt & Hot Delivery',
       description:
         'Every meal is prepared fresh upon order and dispatched in premium thermal packaging so it reaches you steaming hot.',
     },
     {
-      icon: '🛡️',
+      icon: 'ph-shield-check',
       title: 'Strict Kitchen Hygiene',
       description:
         'We maintain rigorous food safety standards, regular sanitization cycles, and safe packaging across all kitchen operations.',
     },
     {
-      icon: '❤️',
+      icon: 'ph-heart',
       title: 'Customer-Centric Care',
       description:
         'Your dining delight is our highest priority. We continuously refine our offerings based on your taste and suggestions.',
     },
     {
-      icon: '🍲',
+      icon: 'ph-bowl-food',
       title: 'Rich & Diverse Flavors',
       description:
         'From fragrant biryanis and slow-simmered curries to freshly baked breads and delightful desserts, there is something for everyone.',

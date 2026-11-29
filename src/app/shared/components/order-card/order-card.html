@@ -15,7 +15,7 @@
 
     <div class="order-header-right">
       <span class="status-badge" [ngClass]="getStatusClass(order().status)">
-        <span class="status-icon" aria-hidden="true">{{ getStatusIcon(order().status) }}</span>
+        <span class="status-marker" aria-hidden="true"></span>
         <span>{{ getStatusLabel(order().status) }}</span>
       </span>
 
@@ -30,7 +30,7 @@
           <span class="spinner-inline-sm" aria-hidden="true"></span>
           <span>Checking...</span>
         } @else {
-          <span class="reorder-icon" aria-hidden="true">🔄</span>
+          <i class="ph ph-arrows-clockwise reorder-icon" aria-hidden="true"></i>
           <span>Reorder</span>
         }
       </button>
@@ -53,7 +53,13 @@
     <div class="reorder-feedback-banner" [ngClass]="'feedback-' + feedback.type" role="alert">
       <div class="feedback-main">
         <span class="feedback-icon" aria-hidden="true">
-          {{ feedback.type === 'success' ? '✓' : feedback.type === 'warning' ? '⚠️' : '✕' }}
+          @if (feedback.type === 'success') {
+            <i class="ph ph-check"></i>
+          } @else if (feedback.type === 'warning') {
+            <i class="ph ph-warning-circle"></i>
+          } @else {
+            <i class="ph ph-x"></i>
+          }
         </span>
         <div class="feedback-content">
           <p class="feedback-msg">{{ feedback.message }}</p>
@@ -65,7 +71,9 @@
             </ul>
           }
         </div>
-        <button type="button" class="btn-dismiss-feedback" (click)="dismissFeedback()" aria-label="Dismiss feedback">✕</button>
+        <button type="button" class="btn-dismiss-feedback" (click)="dismissFeedback()" aria-label="Dismiss feedback">
+          <i class="ph ph-x" aria-hidden="true"></i>
+        </button>
       </div>
     </div>
   }
@@ -82,11 +90,11 @@
         >
           <div class="node-marker">
             @if (step.isCancelled) {
-              <span class="marker-symbol">✕</span>
+              <span class="marker-symbol"><i class="ph ph-x"></i></span>
             } @else if (step.reached) {
-              <span class="marker-symbol">✓</span>
+              <span class="marker-symbol"><i class="ph ph-check"></i></span>
             } @else {
-              <span class="marker-symbol hollow">○</span>
+              <span class="marker-symbol hollow"></span>
             }
           </div>
           <div class="node-body">
@@ -111,7 +119,9 @@
   <!-- Items Preview & Summary Row -->
   <div class="order-quick-summary">
     <div class="summary-preview">
-      <span class="preview-icon" aria-hidden="true">🍱</span>
+      <span class="preview-icon" aria-hidden="true">
+        <i class="ph ph-bag"></i>
+      </span>
       <div class="preview-text-block">
         <span class="items-count-badge">
           {{ totalItemCount() }} {{ totalItemCount() === 1 ? 'item' : 'items' }}
@@ -122,7 +132,9 @@
 
     <div class="summary-financials">
       <div class="payment-method-tag">
-        <span class="payment-icon" aria-hidden="true">💳</span>
+        <span class="payment-icon" aria-hidden="true">
+          <i class="ph ph-credit-card"></i>
+        </span>
         <span>{{ getPaymentMethodLabel(order().paymentMethod) }}</span>
       </div>
       <div class="total-amount-block">
@@ -143,19 +155,21 @@
       [attr.aria-expanded]="isExpanded()"
       [attr.aria-controls]="'order-details-' + order().id"
     >
-      <span>{{ isExpanded() ? 'Hide Order Details' : 'View Order Details' }}</span>
-      <span class="chevron-icon" [class.rotated]="isExpanded()" aria-hidden="true">▼</span>
+      <span>{{ isExpanded() ? 'Hide order details' : 'View order details' }}</span>
+      <i class="ph ph-caret-down chevron-icon" [class.rotated]="isExpanded()" aria-hidden="true"></i>
     </button>
   </div>
 
   <!-- Expandable Details Section -->
   @if (isExpanded()) {
     <div [id]="'order-details-' + order().id" class="order-details-panel">
-      
+
       <!-- Delivery Estimate Banner if applicable -->
       @if (order().status !== 'cancelled' && order().status !== 'delivered') {
         <div class="delivery-banner">
-          <div class="banner-icon" aria-hidden="true">🛵</div>
+          <div class="banner-icon" aria-hidden="true">
+            <i class="ph ph-moped"></i>
+          </div>
           <div class="banner-text">
             <strong class="banner-title">Estimated Delivery</strong>
             <span class="banner-desc">~{{ order().estimatedDeliveryMinutes || 35 }} minutes from order confirmation</span>
@@ -167,23 +181,23 @@
         <!-- Delivery & Customer Information -->
         <div class="detail-section delivery-info-card">
           <h4 class="section-heading">
-            <span class="heading-icon" aria-hidden="true">📍</span>
-            <span>Delivery & Contact Details</span>
+            <i class="ph ph-map-pin heading-icon" aria-hidden="true"></i>
+            <span>Delivery details</span>
           </h4>
 
           @if (order().delivery; as del) {
             <div class="info-group">
-              <span class="info-label">Recipient Name</span>
+              <span class="info-label">Recipient</span>
               <span class="info-value font-medium">{{ del.recipientName }}</span>
             </div>
 
             <div class="info-group">
-              <span class="info-label">Phone Number</span>
+              <span class="info-label">Phone</span>
               <span class="info-value">+91 {{ del.phone }}</span>
             </div>
 
             <div class="info-group">
-              <span class="info-label">Delivery Address</span>
+              <span class="info-label">Address</span>
               <address class="info-value address-block">
                 {{ del.addressLine1 }}
                 @if (del.addressLine2) {
@@ -199,13 +213,13 @@
 
             @if (del.deliveryInstructions) {
               <div class="info-group delivery-note-group">
-                <span class="info-label">Delivery Instructions</span>
+                <span class="info-label">Instructions</span>
                 <span class="info-value note-text">"{{ del.deliveryInstructions }}"</span>
               </div>
             }
           } @else {
             <div class="legacy-order-notice" role="status">
-              <p class="text-muted" style="margin: 0.5rem 0; font-style: italic; color: var(--text-muted, #888);">
+              <p class="text-muted">
                 Delivery details unavailable for this legacy order.
               </p>
             </div>
@@ -215,8 +229,8 @@
         <!-- Order Items & Bill Breakdown -->
         <div class="detail-section items-bill-card">
           <h4 class="section-heading">
-            <span class="heading-icon" aria-hidden="true">🧾</span>
-            <span>Receipt & Items Breakdown</span>
+            <i class="ph ph-receipt heading-icon" aria-hidden="true"></i>
+            <span>Receipt breakdown</span>
           </h4>
 
           <!-- Items Table -->
@@ -231,8 +245,8 @@
             @for (item of order().items; track item.food.id) {
               <div class="item-row">
                 <div class="item-cell-name">
-                  <span class="veg-badge" [class.non-veg]="!item.food.isVeg" [attr.aria-label]="item.food.isVeg ? 'Vegetarian' : 'Non-Vegetarian'">
-                    <span class="veg-dot"></span>
+                  <span class="diet-marker" [class.veg]="item.food.isVeg" [class.non-veg]="!item.food.isVeg" [attr.aria-label]="item.food.isVeg ? 'Vegetarian' : 'Non-Vegetarian'">
+                    <span class="diet-shape" aria-hidden="true"></span>
                   </span>
                   <span class="dish-name">{{ item.food.name }}</span>
                 </div>
@@ -303,7 +317,7 @@
             [disabled]="isCancelling()"
             aria-label="Close modal"
           >
-            ✕
+            <i class="ph ph-x" aria-hidden="true"></i>
           </button>
         </div>
 
@@ -331,7 +345,7 @@
 
           @if (cancelError()) {
             <div class="modal-error-alert" role="alert">
-              <span class="alert-icon">⚠️</span>
+              <i class="ph ph-warning-circle alert-icon" aria-hidden="true"></i>
               <span>{{ cancelError() }}</span>
             </div>
           }
