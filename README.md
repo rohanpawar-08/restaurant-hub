@@ -1,16 +1,16 @@
 # RestaurantHub
 
-**RestaurantHub** is a production-grade, full-stack restaurant ordering, delivery management, and operations platform. Built specifically for modern Indian food enterprises, it combines enterprise Spring Boot 4 backend architecture with an Angular 22 frontend to deliver an end-to-end food commerce solution.
+**RestaurantHub** is a single-restaurant online ordering and operations platform for independent restaurants and small food businesses. Customers can browse a live menu, place Cash on Delivery orders, and review order progress; restaurant staff can manage the menu, operating rules, fulfillment workflow, and sales reports from an admin portal.
 
-> **Payment Method in V1**: **Cash on Delivery (COD)** strictly enforced. (Digital payments, UPI, and online gateways are planned for V1.1+).
+> **Payment in the current release**: **Cash on Delivery (COD)** only. Online payment collection is not implemented.
 
 ---
 
 ## 📌 Project Overview
 
 RestaurantHub bridges the gap between customer-facing food discovery and back-of-house restaurant fulfillment:
-- **For Diners**: An intuitive storefront to browse categorized menus, customize selections, verify delivery PIN serviceability, place orders via Cash on Delivery, save recurring delivery addresses, track order progress in real-time, and quickly reorder past favorites with live catalog pricing.
-- **For Restaurant Operators**: A powerful administrative suite with menu engineering, category management, operating hours configuration, emergency order acceptance overrides, multi-stage order workflow controls with optimistic concurrency locking, and real-time sales reporting and top-selling analytics.
+- **For Customers**: A storefront to browse and filter the menu, check delivery PIN serviceability, place Cash on Delivery orders, save delivery addresses, review order status history, and reorder available dishes at current catalog prices.
+- **For Restaurant Staff**: An admin suite for menu and category management, operating hours, order acceptance controls, order fulfillment transitions with optimistic locking, and sales reports with top-selling item analytics.
 
 ---
 
@@ -56,7 +56,7 @@ RestaurantHub employs a clean, layered architecture designed for security, obser
 [ Spring Data JPA / Hibernate 7 ] (ddl-auto=validate)
            │
            ▼
-[ MySQL 8.0 Database ] (Managed by Flyway Migrations V1–V12)
+[ MySQL-compatible Database ] (Schema managed by Flyway Migrations V1–V13)
 ```
 
 - **Single-Origin Deployment**: In production, the compiled Angular assets are embedded directly into Spring Boot static resources, served from the same origin to eliminate cross-origin complexity while preserving enterprise security.
@@ -68,18 +68,18 @@ RestaurantHub employs a clean, layered architecture designed for security, obser
 
 ### Backend
 - **Framework**: Spring Boot 4.1.1 (Java 21 LTS)
-- **Security**: Spring Security 6 (HttpSession authentication, BCrypt hashing, Double-Submit SPA CSRF, HTTP security headers)
+- **Security**: Spring Security (server-side HttpSession authentication, BCrypt password hashing, SPA CSRF protection, role-based authorization, and HTTP security headers)
 - **Persistence**: Spring Data JPA, Hibernate 7
 - **Database**: MySQL 8.0+
-- **Database Migrations**: Flyway (12 automated versioned migrations)
+- **Database Migrations**: Flyway (13 versioned migrations)
 - **API Documentation**: SpringDoc OpenAPI 3.0 / Swagger UI
-- **Testing**: JUnit 5, Mockito, Spring Boot Test, MockMvc (326 automated tests)
+- **Testing**: JUnit 5, Mockito, Spring Boot Test, MockMvc (333 automated tests; latest recorded local run)
 
 ### Frontend
 - **Framework**: Angular 22 (Standalone Components, Signals, Reactive Forms)
 - **Styling**: SCSS, Responsive Mobile-First Design
 - **HTTP Client**: Native Angular `HttpClient` with fetch API, CSRF interceptor, and auth error handlers
-- **Testing**: Vitest, JSDOM (238 automated tests)
+- **Testing**: Vitest, JSDOM (286 automated tests; latest recorded local run)
 
 ---
 
@@ -110,7 +110,7 @@ RestaurantHub employs a clean, layered architecture designed for security, obser
 
 ## 🗄️ Database Migrations (Flyway)
 
-Database schema and seed data are strictly managed through versioned Flyway migrations (`V1` through `V12`):
+Database schema and seed data are strictly managed through versioned Flyway migrations (`V1` through `V13`):
 
 | Migration | Description |
 | :--- | :--- |
@@ -126,6 +126,7 @@ Database schema and seed data are strictly managed through versioned Flyway migr
 | `V10__add_order_audit_indexes.sql` | Performance indexes for order lookups, user filters, and status queries |
 | `V11__add_address_indexes.sql` | Performance indexes for customer address management |
 | `V12__add_reporting_indexes.sql` | Dedicated composite indexes for admin sales reports and top-selling analytics |
+| `V13__cleanup_test_categories_and_reassign_menu_items.sql` | Deactivates the test category and reassigns the two affected menu items to Starters |
 
 > ⚠️ Migrations `V1`–`V12` are baseline migrations and are never modified in place.
 
@@ -193,13 +194,13 @@ npm start
 ## 🧪 Testing Commands
 
 ```powershell
-# Run backend test suite (326 unit & integration tests)
+# Run backend test suite (333 unit & integration tests; update this count after each verified run)
 cd backend
 .\mvnw.cmd test
 
-# Run frontend test suite (238 Vitest unit tests)
+# Run frontend test suite (286 Vitest unit tests; update this count after each verified run)
 cd ..
-npm test -- --no-watch
+npm test -- --watch=false
 ```
 
 ---
@@ -220,7 +221,7 @@ cd backend
 
 ## ⚙️ Environment Variables Reference
 
-When deploying to production (e.g., Docker, Render, AWS, VPS), provide the following environment variables:
+When deploying to production (for example, Render or a self-managed VPS), provide the following environment variables. AWS is not required:
 
 | Variable | Required | Default | Description |
 | :--- | :---: | :---: | :--- |
@@ -270,7 +271,7 @@ restaurant-hub/
 │       ├── application.properties   # Shared baseline configuration
 │       ├── application-dev.properties # Local development profile
 │       ├── application-prod.properties # Hardened production profile
-│       └── db/migration/            # Flyway versioned migrations (V1 to V12)
+│       └── db/migration/            # Flyway versioned migrations (V1 to V13)
 └── src/app/
     ├── core/                        # Guards, interceptors, layouts, global services
     ├── features/
@@ -305,7 +306,7 @@ restaurant-hub/
 - Optimistic concurrency locking on orders
 - Administrative dashboard with sales metrics, daily reports, and top-selling dishes
 
-### Future Roadmap (V1.1+):
+### Next Roadmap (Post-V1.1):
 - **Online Payment Gateways**: Integration with Razorpay and Stripe for cards, net banking, and UPI
 - **Notifications**: Automated SMS and WhatsApp order confirmation alerts
 - **Live Updates**: WebSocket / Server-Sent Events (SSE) for instant kitchen order dispatching
