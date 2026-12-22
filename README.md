@@ -78,7 +78,7 @@ RestaurantHub employs a clean, layered architecture designed for security, obser
 ### Frontend
 - **Framework**: Angular 22 (Standalone Components, Signals, Reactive Forms)
 - **Styling**: SCSS, Responsive Mobile-First Design
-- **HTTP Client**: Native Angular `HttpClient` with fetch API, CSRF interceptor, and auth error handlers
+- **HTTP Client**: Angular `HttpClient` using the fetch backend, XSRF configuration, and an authentication error interceptor
 - **Testing**: Vitest, JSDOM (286 tests passed in the latest recorded local run; rerun before claiming current status)
 
 ---
@@ -160,7 +160,7 @@ Order Completed ◄── Mark Delivered ◄── Out for Delivery ◄── Ma
 
 ### 1. Prerequisites
 - **Java 21 LTS** JDK
-- **Node.js 20+** and `npm`
+- **Node.js 22 LTS** and npm 11 (use the version pinned in `package.json` where possible)
 - **MySQL 8.0+** running on `localhost:3306`
 
 ### 2. Configure Local Database Credentials
@@ -183,7 +183,7 @@ cd backend
 ### 4. Run Frontend (Angular)
 In a separate terminal:
 ```powershell
-npm install
+npm ci
 npm start
 ```
 - Customer Storefront: `http://localhost:4200/`
