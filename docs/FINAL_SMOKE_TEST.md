@@ -1,6 +1,6 @@
-# RestaurantHub V1 — Final Manual Smoke Test Runbook
+# RestaurantHub V1.1 — Manual Smoke Test Runbook
 
-This runbook outlines the end-to-end verification scenario for RestaurantHub V1. It covers both customer ordering and administrative fulfillment lifecycles, serviceability rules, order audit trails, reordering, sales reporting, and cancellation policies.
+This runbook outlines the end-to-end verification scenario for the current RestaurantHub V1.1 release. It covers both customer ordering and administrative fulfillment lifecycles, serviceability rules, order audit trails, reordering, sales reporting, and cancellation policies.
 
 ---
 
@@ -9,8 +9,8 @@ This runbook outlines the end-to-end verification scenario for RestaurantHub V1.
 - **Environment**: Localhost development (`SPRING_PROFILES_ACTIVE=dev`) or Staging Docker deployment (`SPRING_PROFILES_ACTIVE=prod`)
 - **Backend URL**: `http://localhost:8080/api/v1` (or relative `/api/v1`)
 - **Frontend URL**: `http://localhost:4200/` (or staging domain)
-- **Database**: MySQL 8.0+ migrated to latest version (`V12__add_reporting_indexes.sql`)
-- **Payment Method in V1**: **Cash on Delivery (COD)** strictly enforced.
+- **Database**: MySQL 8.0+ migrated to latest version (`V13__cleanup_test_categories_and_reassign_menu_items.sql`)
+- **Payment Method**: **Cash on Delivery (COD)** only; online payment collection is not implemented.
 
 ---
 
@@ -20,7 +20,7 @@ This runbook outlines the end-to-end verification scenario for RestaurantHub V1.
 1. **Customer Registration**:
    - Navigate to `/register`.
    - Submit: Name `Priya Sharma`, Email `priya.sharma@example.com`, Phone `9876543210`, Password `SecurePass123!`.
-   - Verify HTTP 201 Created and immediate redirection to login or authenticated state.
+   - Verify HTTP 201 Created and the expected post-registration state for the current UI.
 2. **Session & Anti-CSRF Verification**:
    - Inspect browser dev tools Application tab.
    - Verify `JSESSIONID` is issued with `HttpOnly` enabled.
@@ -54,7 +54,7 @@ This runbook outlines the end-to-end verification scenario for RestaurantHub V1.
      - Payment Method is preselected to **Cash on Delivery (COD)** (Online payments clearly indicated as *Coming Soon*).
      - Server-authoritative subtotal and delivery fee calculated.
    - Click **Place Order**.
-   - Verify redirection to `/orders/{id}` or Order Success page with human-readable order number (e.g., `ORD-2026-XXXX`).
+   - Verify the Order Success page and human-readable order number.
 9. **Inspect Delivery Snapshot**:
    - Verify order details preserve immutable recipient name, phone, full address, and ordered item prices.
 
@@ -87,10 +87,10 @@ This runbook outlines the end-to-end verification scenario for RestaurantHub V1.
     - In Tab 2, attempt to update status without refreshing.
     - Verify user-friendly warning: *"This order was updated by another user. Refresh and try again."*
 
-### Phase 7: Customer Timeline & Reorder
+### Phase 7: Customer Status History & Reorder
 15. **Customer Audit Trail**:
     - Log back in as customer and view `/orders/{id}`.
-    - Verify timeline shows full timestamped history: `CONFIRMED` -> `PREPARING` -> `READY` -> `OUT_FOR_DELIVERY` -> `DELIVERED`.
+    - Verify the status history shows the expected timestamped transitions: `CONFIRMED` -> `PREPARING` -> `READY` -> `OUT_FOR_DELIVERY` -> `DELIVERED`.
 16. **Live Catalog Reorder**:
     - Click **Reorder** on the delivered order.
     - Verify live catalog prices and availability are checked against the active database catalog.
@@ -116,3 +116,11 @@ This runbook outlines the end-to-end verification scenario for RestaurantHub V1.
 - [ ] Audit trail reflects all status changes and responsible roles
 - [ ] Reorder successfully checks live catalog prices
 - [ ] Admin dashboard, top-selling items, and sales reports update correctly
+
+
+## Portfolio Demo Safety
+
+- Use a disposable local/staging database and non-production accounts.
+- Do not place test orders in the live production database unless explicitly intended and clearly labeled.
+- Do not publish customer names, phone numbers, addresses, session cookies, API keys, or database credentials in screenshots or recordings.
+- The current customer status experience loads data over HTTP; do not describe it as push-based real-time tracking.
