@@ -281,7 +281,7 @@ restaurant-hub/
     │   ├── cart/                    # Shopping cart page
     │   ├── checkout/                # Checkout and order confirmation
     │   ├── menu/                    # Food catalog browsing and category filters
-    │   ├── orders/                  # Customer order history and live timeline
+    │   ├── orders/                  # Customer order history and status timeline
     │   └── profile/                 # Customer profile and saved addresses
     └── shared/                      # Reusable UI components (cards, navbar, footer)
 ```
