@@ -288,6 +288,41 @@ restaurant-hub/
 
 ---
 
+## 🎬 Recruiter Demo Guide
+
+Use a dedicated local or staging database with sample menu data and non-production customer/admin accounts. Never share production credentials or real customer data in a public demo.
+
+1. **Customer journey (2–3 min):** browse the menu, use search/category/diet filters, add items to cart, sign in, select a saved delivery address, verify serviceability and place a COD order.
+2. **Order lifecycle (2 min):** open customer order history and show the persisted status history. Explain that the current experience uses HTTP refresh/load; it is not a WebSocket live feed.
+3. **Restaurant operations (3 min):** sign in with an authorized admin account, locate the new order, advance it through valid fulfillment states, and show the order note/audit information.
+4. **Catalog and settings (2 min):** demonstrate a menu/category edit and the restaurant availability or operating-hours controls.
+5. **Engineering walkthrough (2 min):** explain server-authoritative pricing, session + CSRF security, Flyway migrations, delivery snapshots, and optimistic locking.
+
+For a recorded demo, capture the customer and admin flows separately. Hide browser password managers, personal email/phone details, database consoles, environment variables, and API secrets. Add real screenshots or a short screen recording only after verifying the final release locally.
+
+## ⚠️ Current Product Boundaries
+
+- Single restaurant configuration; no tenant isolation or multi-outlet management.
+- Cash on Delivery only; no online payment gateway is connected.
+- Order status history is available, but there is no push-based WebSocket/SSE live tracking.
+- No delivery-driver app, driver assignment, or GPS tracking.
+- No automated email, SMS, or WhatsApp order notifications.
+- No coupon, loyalty, or promotion engine.
+- Hosted free-tier cold starts and third-party quotas are infrastructure limitations, not application guarantees.
+
+These are intentionally listed as future product work, not as shipped features.
+
+## 💼 Resume Bullet Points
+
+Use only after rerunning the listed test suites and validating the current branch:
+
+- Built a single-restaurant ordering and operations platform using Angular 22, Java 21, Spring Boot 4, Spring Security, and a MySQL-compatible database, covering customer ordering and admin fulfillment workflows.
+- Implemented server-authoritative order pricing, delivery serviceability checks, immutable order/delivery snapshots, and validated order-state transitions with optimistic locking.
+- Secured browser authentication with server-side sessions, BCrypt password hashing, role-based access control, and SPA CSRF protection; managed schema changes through versioned Flyway migrations.
+- Developed an admin portal for menu/category management, restaurant operating rules, order fulfillment, and database-backed sales reporting; added automated backend and frontend tests.
+
+---
+
 ## 🛣️ Current V1.1 Scope & Roadmap
 
 ### Included in the current release:
