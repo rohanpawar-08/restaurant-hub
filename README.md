@@ -22,7 +22,7 @@ RestaurantHub bridges the gap between customer-facing food discovery and back-of
 - **Serviceable PIN Validation**: Real-time validation of delivery postal codes against restaurant-defined serviceable zones.
 - **Saved Customer Addresses**: Multi-address management (Home, Work, Other) with default address selection and ownership checks.
 - **Immutable Delivery Snapshots**: Every order locks in recipient details, delivery instructions, and item prices at the exact moment of order placement.
-- **Order Tracking & Audit Trail**: Human-readable order identifiers (e.g., `ORD-2026-XXXX`) with a complete status audit history.
+- **Order Status History**: Human-readable order identifiers with a timestamped status audit history surfaced in the customer order experience.
 - **Safe Reorder**: Instantly reorders previous orders while dynamically validating item availability and current menu prices.
 - **Customer Cancellation Workflow**: Self-service cancellation permitted while orders are in `CONFIRMED` state; automatically locked once the kitchen starts `PREPARING`.
 
@@ -73,13 +73,13 @@ RestaurantHub employs a clean, layered architecture designed for security, obser
 - **Database**: MySQL 8.0+
 - **Database Migrations**: Flyway (13 versioned migrations)
 - **API Documentation**: SpringDoc OpenAPI 3.0 / Swagger UI
-- **Testing**: JUnit 5, Mockito, Spring Boot Test, MockMvc (333 automated tests; latest recorded local run)
+- **Testing**: JUnit 5, Mockito, Spring Boot Test, MockMvc (333 tests passed in the latest recorded local run; rerun before claiming current status)
 
 ### Frontend
 - **Framework**: Angular 22 (Standalone Components, Signals, Reactive Forms)
 - **Styling**: SCSS, Responsive Mobile-First Design
 - **HTTP Client**: Native Angular `HttpClient` with fetch API, CSRF interceptor, and auth error handlers
-- **Testing**: Vitest, JSDOM (286 automated tests; latest recorded local run)
+- **Testing**: Vitest, JSDOM (286 tests passed in the latest recorded local run; rerun before claiming current status)
 
 ---
 
@@ -248,7 +248,7 @@ restaurant-hub/
 ├── .env.example                     # Environment variable template with placeholders
 ├── Dockerfile                       # Multi-stage production container build definition
 ├── docs/
-│   ├── API.md                       # Comprehensive REST API endpoint reference
+│   ├── api.md                       # REST API endpoint reference
 │   ├── FINAL_SMOKE_TEST.md          # End-to-end smoke test runbook
 │   ├── FREE_STAGING_DEPLOYMENT.md   # Deployment guide for Render + TiDB + Cloudinary
 │   ├── PRODUCTION_CONFIGURATION.md  # Production hardening and environment guide
@@ -272,6 +272,7 @@ restaurant-hub/
 │       ├── application-dev.properties # Local development profile
 │       ├── application-prod.properties # Hardened production profile
 │       └── db/migration/            # Flyway versioned migrations (V1 to V13)
+│   └── architecture.md              # System boundaries and request/data flows
 └── src/app/
     ├── core/                        # Guards, interceptors, layouts, global services
     ├── features/
@@ -287,9 +288,9 @@ restaurant-hub/
 
 ---
 
-## 🛣️ Current V1 Scope & Roadmap
+## 🛣️ Current V1.1 Scope & Roadmap
 
-### Included in V1:
+### Included in the current release:
 - Customer registration and session authentication
 - Menu catalog and category management
 - Client-side cart with server-authoritative totals
@@ -306,7 +307,7 @@ restaurant-hub/
 - Optimistic concurrency locking on orders
 - Administrative dashboard with sales metrics, daily reports, and top-selling dishes
 
-### Next Roadmap (Post-V1.1):
+### Planned enhancements (not implemented):
 - **Online Payment Gateways**: Integration with Razorpay and Stripe for cards, net banking, and UPI
 - **Notifications**: Automated SMS and WhatsApp order confirmation alerts
 - **Live Updates**: WebSocket / Server-Sent Events (SSE) for instant kitchen order dispatching
