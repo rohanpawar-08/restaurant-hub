@@ -1,7 +1,7 @@
 # RestaurantHub — Free Staging Deployment Guide
 **Render + TiDB Cloud Starter + Cloudinary**
 
-This guide details the complete staging and portfolio deployment process for **RestaurantHub** using 100% free-tier cloud infrastructure with a single public origin.
+This guide documents the current non-AWS hosted topology for **RestaurantHub**. Provider free tiers, quotas, pricing, and availability can change; verify current limits in each provider dashboard before relying on a free tier.
 
 ---
 
@@ -13,7 +13,7 @@ Browser (Customer / Admin)
         ▼  HTTPS (Automatic TLS via Render)
 ┌─────────────────────────────────────────────────────────────┐
 │             Single Render Web Service (Docker)              │
-│         https://restauranthub-demo.onrender.com             │
+│         https://restaurant-hub-wx6m.onrender.com             │
 │                                                             │
 │   Frontend Routes:          Backend API & Endpoints:        │
 │   GET /                     GET  /api/v1/health             │
@@ -33,7 +33,7 @@ Browser (Customer / Admin)
     ┌──────────────────────┐        ┌──────────────────────┐
     │  TiDB Cloud Starter  │        │   Cloudinary Media   │
     │  (Serverless MySQL)  │        │      (Image CDN)     │
-    │  Flyway V1–V7 DDL    │        │  Persistent Storage  │
+    │  Flyway V1–V13 migrations    │        │  Persistent Storage  │
     └──────────────────────┘        └──────────────────────┘
 ```
 
@@ -68,10 +68,10 @@ Browser (Customer / Admin)
 ### Step A: TiDB Cloud Starter (Free Serverless MySQL)
 1. Sign in to [TiDB Cloud](https://tidbcloud.com/).
 2. Click **Create Cluster** and select **Serverless (Free Tier)**.
-3. Choose your nearest region (e.g., `AWS / ap-south-1 Mumbai` or `AWS / us-east-1`).
+3. Choose an available TiDB Cloud region close to the application and intended users. The database provider may use third-party cloud infrastructure; this project does not require you to provision or deploy application resources on AWS.
 4. Click **Connect** → Choose **Java (JDBC)**.
 5. TiDB will provide:
-   - Host (e.g., `gateway01.ap-south-1.prod.aws.tidbcloud.com`)
+   - Host (use the exact hostname shown by the TiDB Cloud connection dialog)
    - Port (default `4000`)
    - Database name (e.g., `test` or create `restaurant_hub`)
    - Username (e.g., `xxxxxx.root`)
@@ -99,7 +99,7 @@ Browser (Customer / Admin)
 3. Click **New +** → Select **Web Service**.
 4. Connect your GitHub repository (`restaurant-hub`).
 5. Configure the Web Service settings:
-   - **Name**: `restauranthub-demo` (or desired name)
+   - **Name**: `restaurant-hub` (or desired service name)
    - **Region**: Nearest to your users / database
    - **Branch**: `main`
    - **Language**: `Docker`
@@ -114,7 +114,7 @@ Browser (Customer / Admin)
    - Stage 1 compiles Angular frontend into production static files.
    - Stage 2 packages the Spring Boot JAR with the frontend assets embedded into `BOOT-INF/classes/static/`.
    - Stage 3 boots the lightweight Java 21 JRE container.
-10. Flyway will automatically execute migrations `V1` through `V7` against your TiDB database on first boot.
+10. Flyway applies any pending versioned migrations, currently through `V13`, against the configured TiDB database during application startup. Back up production data before deploying a new migration and verify its history row and resulting data.
 
 ---
 
@@ -146,8 +146,9 @@ Configure these environment variables in your Render Web Service dashboard (**En
 Once Render reports **Service is live**, verify the following endpoints:
 
 1. **Health Check**:
-   - Visit: `https://<your-service>.onrender.com/api/v1/health`
-   - Expected: `{"status":"UP","timestamp":"..."}`
+   - Current service: `https://restaurant-hub-wx6m.onrender.com/api/v1/health`
+   - For a new service, replace the host with its assigned Render URL.
+   - Expected: `{"status":"UP","application":"RestaurantHub API"}`
 2. **Frontend Landing Page**:
    - Visit: `https://<your-service>.onrender.com/`
    - Expected: RestaurantHub customer home page renders with header, hero banner, categories, and footer.
